@@ -4,30 +4,25 @@
 
 @layer base {
   :root {
-    --background: 240 6% 4%;
-    --foreground: 210 40% 98%;
-    --card: 240 4% 10%;
-    --card-foreground: 210 40% 98%;
-    --popover: 240 4% 10%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 24 95% 53%;
+    --background: 0 0% 6%; /* #0F0F0F */
+    --foreground: 0 0% 98%; /* #F9F9F9 */
+    --card: 0 0% 8%;
+    --card-foreground: 0 0% 98%;
+    --popover: 0 0% 8%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 227 100% 55%; /* #1B4DFF Electric Blue */
     --primary-foreground: 0 0% 100%;
-    --secondary: 215 25% 27%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 240 4% 16%;
-    --muted-foreground: 215 16% 47%;
-    --accent: 240 4% 16%;
-    --accent-foreground: 210 40% 98%;
+    --secondary: 0 0% 78%; /* #C8C8C8 Metallic Silver */
+    --secondary-foreground: 0 0% 6%;
+    --muted: 0 0% 12%;
+    --muted-foreground: 0 0% 60%;
+    --accent: 227 100% 55%;
+    --accent-foreground: 0 0% 98%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
-    --border: 240 4% 16%;
-    --input: 240 4% 16%;
-    --ring: 24 95% 53%;
-    --chart-1: 24 95% 53%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
+    --border: 0 0% 15%;
+    --input: 0 0% 15%;
+    --ring: 227 100% 55%;
     --radius: 0.25rem;
   }
 }
