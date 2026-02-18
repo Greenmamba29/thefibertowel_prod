@@ -14,6 +14,8 @@ from datetime import datetime, timezone, timedelta
 from emergentintegrations.payments.stripe.checkout import (
     StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, CheckoutSessionRequest
 )
+from airtable_sync import full_sync, sync_products_to_airtable, pull_supplier_intelligence
+from reorder_intelligence import get_customer_intelligence, generate_fleet_intelligence
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
