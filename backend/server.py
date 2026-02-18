@@ -323,7 +323,7 @@ async def create_checkout(data: CheckoutRequest, request: Request):
     metadata = {
         "customer_id": customer_id,
         "cart_id": cart["id"],
-        "source": "fibertile_b2b"
+        "source": "fibertowel_b2b"
     }
     
     host_url = str(request.base_url).rstrip("/")
