@@ -832,7 +832,7 @@ app.add_middleware(
 
 @app.on_event("startup")
 async def startup():
-    logger.info("TheFiberTile B2B API starting...")
+    logger.info("TheFiberTowel B2B API starting...")
     count = await db.products.count_documents({})
     if count == 0:
         logger.info("No products found, running seed...")
