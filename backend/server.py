@@ -1172,6 +1172,113 @@ async def update_contract(contract_id: str, request: Request, customer: dict = D
 async def get_supply_risk(customer: dict = Depends(require_auth)):
     """Get supply chain risk assessment for customer."""
     risk = await calculate_supply_risk(db, customer["id"])
+
+# ─── ADMIN DASHBOARD ───────────────────────────────────────────────────────────
+
+@api_router.get("/admin/analytics")
+async def get_admin_analytics(admin: dict = Depends(require_admin)):
+    """Aggregated platform metrics for monetization graphs."""
+    
+    # 1. Total Revenue (Paid Orders)
+    pipeline_rev = [
+        {"$match": {"payment_status": "paid"}},
+        {"$group": {"_id": None, "total": {"$sum": "$total"}}}
+    ]
+    rev_res = await db.orders.aggregate(pipeline_rev).to_list(1)
+    total_revenue = rev_res[0]["total"] if rev_res else 0.0
+
+    # 2. Monthly Recurring Revenue (Active Subscriptions)
+    pipeline_mrr = [
+        {"$match": {"status": "active"}},
+        {"$group": {"_id": None, "total": {"$sum": "$total_per_cycle"}}}
+    ]
+    mrr_res = await db.subscriptions.aggregate(pipeline_mrr).to_list(1)
+    mrr = mrr_res[0]["total"] if mrr_res else 0.0
+
+    # 3. Active Customers
+    total_customers = await db.customers.count_documents({})
+
+    # 4. Revenue Trend (Last 30 Days)
+    thirty_days_ago = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
+    pipeline_trend = [
+        {"$match": {
+            "payment_status": "paid",
+            "created_at": {"$gte": thirty_days_ago}
+        }},
+        {"$project": {
+            "date": {"$substr": ["$created_at", 0, 10]}, # YYYY-MM-DD
+            "total": 1
+        }},
+        {"$group": {
+            "_id": "$date",
+            "daily_revenue": {"$sum": "$total"},
+            "order_count": {"$sum": 1}
+        }},
+        {"$sort": {"_id": 1}}
+    ]
+    trend_data = await db.orders.aggregate(pipeline_trend).to_list(30)
+    
+    formatted_trend = [
+        {"date": item["_id"], "revenue": item["daily_revenue"], "orders": item["order_count"]}
+        for item in trend_data
+    ]
+
+    return {
+        "total_revenue": round(total_revenue, 2),
+        "mrr": round(mrr, 2),
+        "total_customers": total_customers,
+        "revenue_trend": formatted_trend
+    }
+
+@api_router.get("/admin/customers")
+async def list_all_customers(admin: dict = Depends(require_admin)):
+    """List all customers with details."""
+    customers = await db.customers.find({}, {"password_hash": 0, "_id": 0}).sort("created_at", -1).to_list(100)
+    return {"customers": customers}
+
+@api_router.patch("/admin/customers/{customer_id}")
+async def update_customer_role(customer_id: str, request: Request, admin: dict = Depends(require_admin)):
+    """Update customer role or enterprise status."""
+    body = await request.json()
+    allowed = {"role", "tier", "net_30_enabled", "credit_limit"}
+    updates = {k: v for k, v in body.items() if k in allowed}
+    
+    if not updates:
+        raise HTTPException(400, "No valid fields")
+
+    res = await db.customers.update_one({"id": customer_id}, {"$set": updates})
+    if res.matched_count == 0:
+        raise HTTPException(404, "Customer not found")
+    
+    return {"success": True, "updated": updates}
+
+@api_router.get("/admin/contracts/pending")
+async def list_pending_contracts(admin: dict = Depends(require_admin)):
+    """List pending enterprise contracts."""
+    contracts = await db.contracts.find({"status": "pending_review"}, {"_id": 0}).to_list(50)
+    return {"contracts": contracts}
+
+@api_router.post("/admin/contracts/{contract_id}/approve")
+async def approve_contract(contract_id: str, admin: dict = Depends(require_admin)):
+    """Approve a contract and upgrade customer."""
+    contract = await db.contracts.find_one({"id": contract_id})
+    if not contract:
+        raise HTTPException(404, "Contract not found")
+    
+    # Update contract status
+    await db.contracts.update_one(
+        {"id": contract_id},
+        {"$set": {"status": "active", "approved_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    # Update customer tier
+    await db.customers.update_one(
+        {"id": contract["customer_id"]},
+        {"$set": {"tier": "enterprise", "net_30_enabled": True}}
+    )
+    
+    return {"success": True, "message": "Contract approved and customer upgraded"}
+
     return risk
 
 @api_router.get("/intelligence/supply-risk/global")
