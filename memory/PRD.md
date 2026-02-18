@@ -1,12 +1,14 @@
-# TheFiberTile.com — B2B Reorder Infrastructure Platform PRD
+# TheFiberTowel.com — B2B Reorder Infrastructure Platform PRD
 
 ## Original Problem Statement
-Build TheFiberTile.com — a B2B microfiber and fiber accessory supply infrastructure platform targeting Hotels, Universities, Auto Detailing Chains, and Property Management firms. Primary revenue engine: Recurring bulk reorder subscriptions + enterprise contracts. Built on Medusa architecture patterns + React + FastAPI + MongoDB + Stripe.
+Build TheFiberTowel.com — a B2B microfiber and fiber accessory supply infrastructure platform targeting Hotels, Universities, Auto Detailing Chains, and Property Management firms. Primary revenue engine: Recurring bulk reorder subscriptions + enterprise contracts. Built on Medusa architecture patterns + React + FastAPI + MongoDB + Stripe + Airtable.
 
 ## Architecture
 - **Backend**: FastAPI (Python) with MongoDB — Medusa-inspired modular pricing engine
 - **Frontend**: React 19 + Tailwind CSS + shadcn/ui — Dark industrial B2B theme
 - **Payments**: Stripe (card + ACH) via emergentintegrations library
+- **Supplier Sync**: Airtable (bidirectional — push products/customers/orders, pull supplier intelligence)
+- **Analytics**: Reorder Intelligence Engine (5-layer: consumption, timing, quantity, supplier, cost)
 - **Database**: MongoDB (fibertile_db)
 - **Design System**: Barlow Condensed headings, JetBrains Mono data, Inter body. Dark theme (#09090B bg, #F97316 primary)
 
@@ -22,68 +24,63 @@ Build TheFiberTile.com — a B2B microfiber and fiber accessory supply infrastru
 - Subscription reordering (30/60/90 days)
 - Enterprise contract portal
 - Stripe checkout (card + ACH)
+- Reorder Intelligence engine with multi-layer analytics
+- Airtable bidirectional sync for supplier intelligence
+- Invoice auto-generation
 - SEO-optimized from day one
 - Industry vertical landing pages
 
-## What's Been Implemented (Feb 18, 2026)
-### Backend (100% functional)
-- Complete FastAPI server with 20+ API endpoints
-- Tier pricing engine with server-side calculation
+## What's Been Implemented
+
+### Phase 1 (Feb 18, 2026) — Core B2B Storefront
+- Complete FastAPI server with 25+ API endpoints
+- 8 real product SKUs with market-research-backed tier pricing
 - B2B auth (JWT, register/login)
-- Product catalog with 8 real SKUs (microfiber, bamboo, cotton)
-- Cart management with tier-aware pricing
-- Stripe checkout session creation + status polling
-- Payment transactions collection
-- Subscription CRUD
-- Order management
-- Dashboard stats
-- Contact/enterprise inquiry
-- Auto-seed on startup
-
-### Frontend (95% complete)
-- Landing page with hero, stats, industry cards, pricing preview, CTAs
-- Product catalog with search + category filtering
-- Product detail with full tier table + bulk calculator
-- Interactive pricing page with SKU selector + calculator
+- Cart + Stripe checkout integration
+- Subscription management (30/60/90 day cycles)
+- Landing page + Product catalog + Product detail + Checkout
 - Industry verticals: Hotels, Auto Detailing, Universities
-- Auth (login/register with tabs)
-- Cart + Stripe checkout flow with status polling
-- B2B Dashboard (overview stats, orders, subscriptions with pause/resume)
+- Interactive pricing page with SKU selector
 - Enterprise contact form
-- Responsive navigation with industry dropdown
-- Dark industrial theme (Barlow Condensed + JetBrains Mono + Inter)
-- Full data-testid coverage
+- Dark industrial design theme
 
-### Testing Results
-- Backend: 100% (16/16 API tests passing)
-- Frontend: 95% (all major UI flows working)
+### Phase 2 (Feb 18, 2026) — Intelligence & Airtable
+- **Brand rename**: TheFiberTile -> TheFiberTowel (grep-all)
+- **Reorder Intelligence Engine** (5 layers):
+  - Layer 1: Consumption analysis (SKU breakdown, trends, monthly volume)
+  - Layer 2: Reorder timing prediction (frequency, urgency, next order date)
+  - Layer 3: Quantity optimization (tier upgrade suggestions)
+  - Layer 4: Supplier intelligence (Airtable-sourced performance scores)
+  - Layer 5: Cost optimization (savings identification, consolidation strategies)
+- **Airtable Bidirectional Sync**:
+  - Push: Products (8), Suppliers (3), Customers, Orders
+  - Pull: Supplier intelligence, pricing rules
+  - Real Airtable base: appKUPRzMRFEPeBor
+- **Invoice System**: Auto-generated on order completion
+- **Dashboard Tabs**: Intelligence (default), Overview, Orders, Subscriptions, Invoices
+- **Actionable Recommendations**: Priority-ranked with expandable details
+
+### Testing Results (Iteration 2)
+- Backend: 95.5% (21/22 tests passing)
+- Frontend: 100% (all features working)
 
 ## Prioritized Backlog
 
 ### P0 (Next session)
-- Airtable supplier sync integration (user has data prepared)
-- Bulk CSV upload for orders
-- Invoice generation and PDF export
+- Bulk CSV order upload
 - Net-30 payment capture flow
+- Enterprise contract portal (custom price list upload, volume tracking)
 
 ### P1
-- Enterprise contract portal (custom price list upload, volume tracking)
 - B2B account role permissions (admin/buyer/accounting restrictions)
 - Subscription Stripe recurring billing
 - Saved order templates / one-click reorder
+- Invoice PDF export
 
 ### P2
-- Email notifications (order confirmation, subscription reminders)
+- Email notifications (order confirmation, subscription reminders, renewal alerts)
 - SEO structured data (JSON-LD Product schema, Organization)
 - PWA support
 - Admin dashboard for supplier management
-- Renewal alert notifications
 - Multi-warehouse inventory tracking
-
-## Next Tasks
-1. Integrate Airtable supplier sync (user to provide API key)
-2. Build invoice system with PDF export
-3. Implement Net-30 payment terms
-4. Add bulk CSV order upload
-5. Enterprise contract management portal
-6. SEO structured data and meta optimization
+- Scheduled Airtable sync (cron job)
