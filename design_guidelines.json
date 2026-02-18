@@ -1,0 +1,143 @@
+{
+  "design_system": {
+    "identity": {
+      "name": "TheFiberTile",
+      "tone": "Industrial, Reliable, High-Performance, Infrastructure-First",
+      "aesthetic": "Dark Mode B2B Logistics",
+      "persona_ref": "E1: The Anti-AI Designer",
+      "key_principles": [
+        "Infrastructure over Retail: It's a supply system, not a shop.",
+        "Data Density: Show tiered pricing and specs immediately.",
+        "Safety & Precision: Use industrial colors (Orange/Yellow) against dark void backgrounds."
+      ]
+    },
+    "typography": {
+      "font_family": {
+        "headings": "Barlow Condensed, sans-serif",
+        "body": "Inter, sans-serif",
+        "mono": "JetBrains Mono, monospace"
+      },
+      "usage": {
+        "headings": "Bold, uppercase for section titles. Tight tracking.",
+        "body": "Clean, legible, high contrast for long reads.",
+        "data": "Monospace for SKUs, Prices, Dimensions, and Technical Specs."
+      },
+      "installation": "Add to index.html: <link href='https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&display=swap' rel='stylesheet'>"
+    },
+    "colors": {
+      "theme": "dark",
+      "palette": {
+        "background": {
+          "default": "#09090B",
+          "paper": "#18181B",
+          "subtle": "#27272A"
+        },
+        "primary": {
+          "main": "#F97316",
+          "hover": "#EA580C",
+          "foreground": "#FFFFFF"
+        },
+        "secondary": {
+          "main": "#334155",
+          "foreground": "#F8FAFC"
+        },
+        "text": {
+          "primary": "#F8FAFC",
+          "secondary": "#94A3B8",
+          "muted": "#64748B"
+        },
+        "border": {
+          "default": "#27272A",
+          "active": "#F97316"
+        },
+        "status": {
+          "success": "#10B981",
+          "warning": "#F59E0B",
+          "error": "#EF4444"
+        }
+      },
+      "gradients": {
+        "hero": "linear-gradient(to bottom, transparent, #09090B)",
+        "card_hover": "linear-gradient(45deg, rgba(249, 115, 22, 0.1), transparent)"
+      }
+    },
+    "layout": {
+      "spacing_scale": "p-1, p-2, p-4, p-6, p-8, p-12, p-16, p-24, p-32, p-48",
+      "container_width": "max-w-7xl",
+      "grid_modes": {
+        "landing": "Tetris Grid (Mode A): Asymmetrical, 12-col. Use for feature showcases.",
+        "dashboard": "High Density Grid (Mode B): 4-col, tight gaps (gap-4). 100% height utilization."
+      },
+      "border_radius": {
+        "default": "rounded-none",
+        "sm": "rounded-sm",
+        "buttons": "rounded-sm"
+      }
+    },
+    "components": {
+      "buttons": {
+        "primary": "bg-primary text-primary-foreground hover:bg-primary/90 rounded-sm font-bold uppercase tracking-wide px-8 py-3",
+        "secondary": "border border-border bg-transparent hover:bg-accent hover:text-accent-foreground rounded-sm font-mono text-sm"
+      },
+      "cards": {
+        "style": "bg-card border border-border/40 hover:border-primary/50 transition-colors duration-300 rounded-sm p-6",
+        "interactive": "group relative overflow-hidden"
+      },
+      "pricing_table": {
+        "style": "w-full text-left border-collapse",
+        "header": "font-mono text-xs uppercase text-muted-foreground border-b border-border py-2",
+        "cell": "py-3 border-b border-border/10 font-mono"
+      },
+      "inputs": {
+        "style": "bg-background border-border rounded-sm focus:ring-1 focus:ring-primary font-mono text-sm"
+      }
+    },
+    "motion": {
+      "default_transition": "transition-all duration-300 ease-out",
+      "hover_lift": "hover:-translate-y-1",
+      "micro_interactions": "Active states should snap immediately. Hover states should have a 150ms delay."
+    }
+  },
+  "assets": {
+    "images": {
+      "hero_bg": "https://images.unsplash.com/photo-1740914994657-f1cdffdc418e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzZ8MHwxfHNlYXJjaHwxfHxpbmR1c3RyaWFsJTIwd2FyZWhvdXNlJTIwbG9naXN0aWNzJTIwc2hlbHZlc3xlbnwwfHx8fDE3NzEzODE0MDJ8MA&ixlib=rb-4.1.0&q=85",
+      "microfiber_texture": "https://images.unsplash.com/photo-1724350967287-00640aa76852?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NTZ8MHwxfHNlYXJjaHw0fHxtaWNyb2ZpYmVyJTIwdG93ZWwlMjB0ZXh0dXJlJTIwbWFjcm98ZW58MHx8fHwxNzcxMzgxNDAzfDA&ixlib=rb-4.1.0&q=85",
+      "hotel_vertical": "https://images.unsplash.com/photo-1759264244764-2cb80f1a67bd?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMjV8MHwxfHNlYXJjaHwxfHxsdXh1cnklMjBob3RlbCUyMHJvb20lMjBpbnRlcmlvciUyMGNsZWFufGVufDB8fHx8MTc3MTM4MTQwNHww&ixlib=rb-4.1.0&q=85",
+      "auto_vertical": "https://images.unsplash.com/photo-1761934657948-708146148588?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODh8MHwxfHNlYXJjaHwyfHxhdXRvJTIwZGV0YWlsaW5nJTIwcG9saXNoaW5nJTIwY2FyJTIwc2hpbnl8ZW58MHx8fHwxNzcxMzgxNDA2fDA&ixlib=rb-4.1.0&q=85",
+      "university_vertical": "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&q=80"
+    },
+    "icons": {
+      "library": "lucide-react",
+      "style": "stroke-width: 1.5; size: 20px"
+    }
+  },
+  "instructions_to_main_agent": {
+    "workflow": [
+      "1. SETUP: Install fonts and configure tailwind.config.js with the colors and fonts defined.",
+      "2. COMPONENTS: Customize Shadcn components. Remove rounded corners (make them rounded-sm or rounded-none). Update Primary color to #F97316.",
+      "3. LAYOUT: Build the 'Tetris Grid' for the Landing Page. Ensure 'Product' sections show Tier Pricing immediately.",
+      "4. DASHBOARD: Implement the 'High Density' grid for /dashboard. Use monospace fonts for all data.",
+      "5. CONTENT: Use 'Barlow Condensed' for all headings. Keep text high-contrast."
+    ],
+    "critical_rules": [
+      "DO NOT use purple or teal gradients. This is an industrial brand.",
+      "DO NOT center everything. Use asymmetry.",
+      "ALWAYS use the provided image URLs.",
+      "Ensure all interactive elements have data-testid attributes."
+    ]
+  },
+  "universal_guidelines": [
+    "Dark colors look good when used independently without gradients. DO NOT use dark colors as gradients",
+    "Don't make generic centered layouts, simplistic gradients, and uniform styling.",
+    "Create depth through layered design elements with z-index hierarchy",
+    "Use glass-morphism effects with backdrop filters (12-24px blur)",
+    "You MUST NOT apply universal transition. Eg: transition: all.",
+    "You MUST NOT center align the app container.",
+    "Always use modern button styles like pill-shaped, or sharp button with interaction animations & color relevant to the app style",
+    "NEVER: use AI assistant Emoji characters like 🤖 etc.",
+    "Every interaction needs micro-animations.",
+    "Use 2-3x more spacing than feels comfortable.",
+    "Subtle grain textures, noise overlays, custom cursors, selection states, and loading animations: separates good from extraordinary.",
+    "Use sonner for toasts"
+  ]
+}
