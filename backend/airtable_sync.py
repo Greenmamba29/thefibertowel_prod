@@ -270,6 +270,98 @@ async def pull_pricing_rules(db):
     return {"synced": synced}
 
 
+async def sync_contracts_to_airtable(db):
+    """Push MongoDB contracts to Airtable Contracts table."""
+    existing = _get_records("Contracts")
+    existing_ids = {r["fields"].get("Contract ID"): r["id"] for r in existing if r.get("fields", {}).get("Contract ID")}
+
+    contracts = await db.contracts.find({}, {"_id": 0}).to_list(200)
+    to_create = []
+
+    for c in contracts:
+        cid = c.get("id", "")[:8]
+        if cid in existing_ids:
+            continue
+        fields = {
+            "Contract Name": f"{c.get('company_name', '')} - Enterprise",
+            "Contract Start Date": c.get("start_date", ""),
+            "Contract End Date": c.get("end_date", ""),
+            "Contract Status": c.get("status", "pending").capitalize().replace("_", " "),
+            "Contract Value": c.get("annual_volume_target", 0),
+        }
+        fields = {k: v for k, v in fields.items() if v}
+        to_create.append(fields)
+
+    created = _create_records("Contracts", to_create) if to_create else []
+    return {"created": len(created)}
+
+
+async def push_pricing_rules_to_airtable(db):
+    """Push default pricing rules to Airtable if empty."""
+    existing = _get_records("Pricing%20Rules")
+    if len(existing) > 0:
+        return {"message": "Rules already exist", "count": len(existing)}
+
+    rules = [
+        {
+            "Rule Name": "Volume Discount - Hotels 5K+",
+            "Rule Type": "Volume Discount",
+            "Active": True,
+            "Discount Percentage": 5,
+            "Minimum Quantity": 5000,
+            "Customer Segment": "Hotel",
+            "Notes": "Standard volume discount for hotel accounts ordering 5K+ units"
+        },
+        {
+            "Rule Name": "Enterprise Contract - 15%",
+            "Rule Type": "Contract",
+            "Active": True,
+            "Discount Percentage": 15,
+            "Minimum Quantity": 10000,
+            "Customer Segment": "All",
+            "Notes": "Enterprise contract discount for 10K+ annual commitment"
+        },
+        {
+            "Rule Name": "Auto Detailing Loyalty",
+            "Rule Type": "Loyalty",
+            "Active": True,
+            "Discount Percentage": 8,
+            "Minimum Quantity": 1000,
+            "Customer Segment": "Auto Detailing",
+            "Notes": "Loyalty pricing for repeat auto detailing customers"
+        }
+    ]
+    created = _create_records("Pricing%20Rules", rules)
+    return {"created": len(created)}
+
+
+async def pull_contracts(db):
+    """Pull contract data from Airtable."""
+    contracts = _get_records("Contracts")
+    synced = 0
+    for c in contracts:
+        fields = c.get("fields", {})
+        name = fields.get("Contract Name", "")
+        if not name:
+            continue
+        contract_doc = {
+            "airtable_id": c["id"],
+            "name": name,
+            "start_date": fields.get("Contract Start Date", ""),
+            "end_date": fields.get("Contract End Date", ""),
+            "status": fields.get("Contract Status", ""),
+            "value": fields.get("Contract Value", 0),
+            "synced_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.airtable_contracts.update_one(
+            {"airtable_id": c["id"]},
+            {"$set": contract_doc},
+            upsert=True
+        )
+        synced += 1
+    return {"synced": synced}
+
+
 async def full_sync(db):
     """Run full bidirectional sync."""
     results = {
