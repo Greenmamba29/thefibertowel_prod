@@ -61,4 +61,23 @@ export const contactApi = {
   submit: (data) => api.post('/contact', data),
 };
 
+// Intelligence
+export const intelligenceApi = {
+  customer: () => api.get('/intelligence/customer'),
+  fleet: () => api.get('/intelligence/fleet'),
+};
+
+// Admin Sync
+export const syncApi = {
+  run: () => api.post('/admin/sync'),
+  status: () => api.get('/admin/sync/status'),
+  suppliers: () => api.get('/admin/suppliers'),
+};
+
+// Invoices
+export const invoiceApi = {
+  list: () => api.get('/invoices'),
+  get: (id) => api.get(`/invoices/${id}`),
+};
+
 export default api;
