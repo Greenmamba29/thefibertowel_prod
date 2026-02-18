@@ -251,6 +251,56 @@ class FiberTileAPITester:
         self.log_test("Admin Seed Data", seed_response,
                      f"Response: {data.get('message', 'N/A')}" if seed_response else f"Status: {status}")
 
+    def test_airtable_sync_endpoints(self):
+        """Test new Airtable sync endpoints for iteration 2"""
+        print("🔍 Testing Airtable Sync Endpoints...")
+        
+        # Test sync status endpoint
+        success, data, status = self.make_request('GET', '/admin/sync/status', expected_status=200)
+        sync_status_valid = success and isinstance(data, dict) and ('suppliers_synced' in data or 'last_sync' in data)
+        self.log_test("GET /admin/sync/status", sync_status_valid,
+                     f"Suppliers synced: {data.get('suppliers_synced', 0)}, Rules synced: {data.get('pricing_rules_synced', 0)}" if sync_status_valid else f"Status: {status}")
+        
+        # Test full sync trigger (POST)
+        success, data, status = self.make_request('POST', '/admin/sync', expected_status=200)
+        sync_trigger_valid = success and isinstance(data, dict) and data.get('success')
+        self.log_test("POST /admin/sync", sync_trigger_valid,
+                     f"Sync completed successfully" if sync_trigger_valid else f"Status: {status}")
+
+    def test_intelligence_endpoints(self):
+        """Test new Reorder Intelligence endpoints for iteration 2"""
+        print("🔍 Testing Intelligence Endpoints...")
+        
+        if not self.token:
+            self.log_test("Intelligence Tests", False, "No auth token - skipping intelligence tests")
+            return
+        
+        # Test customer intelligence endpoint (requires auth)
+        success, data, status = self.make_request('GET', '/intelligence/customer', auth_required=True, expected_status=200)
+        customer_intel_valid = success and isinstance(data, dict) and ('summary' in data or 'recommendations' in data)
+        self.log_test("GET /intelligence/customer", customer_intel_valid,
+                     f"Intelligence data returned with summary" if customer_intel_valid else f"Status: {status}")
+        
+        # Test fleet intelligence endpoint
+        success, data, status = self.make_request('GET', '/intelligence/fleet', expected_status=200)
+        fleet_intel_valid = success and isinstance(data, dict) and 'platform_metrics' in data
+        self.log_test("GET /intelligence/fleet", fleet_intel_valid,
+                     f"Fleet metrics returned" if fleet_intel_valid else f"Status: {status}")
+
+    def test_invoice_endpoints(self):
+        """Test new Invoice endpoints for iteration 2"""
+        print("🔍 Testing Invoice Endpoints...")
+        
+        if not self.token:
+            self.log_test("Invoice Tests", False, "No auth token - skipping invoice tests")
+            return
+        
+        # Test list invoices endpoint
+        success, data, status = self.make_request('GET', '/invoices', auth_required=True, expected_status=200)
+        invoices_valid = success and isinstance(data, dict) and 'invoices' in data
+        self.log_test("GET /invoices", invoices_valid,
+                     f"Invoices count: {len(data.get('invoices', []))}" if invoices_valid else f"Status: {status}")
+
     def run_all_tests(self):
         """Run comprehensive test suite"""
         print("=" * 60)
