@@ -11,23 +11,31 @@ logger = logging.getLogger(__name__)
 
 AIRTABLE_API_KEY = os.environ.get('AIRTABLE_API_KEY', '')
 AIRTABLE_BASE_ID = os.environ.get('AIRTABLE_BASE_ID', '')
-AIRTABLE_URL = f"https://api.airtable.com/v0/{AIRTABLE_BASE_ID}"
 
-HEADERS = {
-    "Authorization": f"Bearer {AIRTABLE_API_KEY}",
-    "Content-Type": "application/json"
-}
+
+def _get_headers():
+    key = os.environ.get('AIRTABLE_API_KEY', AIRTABLE_API_KEY)
+    return {
+        "Authorization": f"Bearer {key}",
+        "Content-Type": "application/json"
+    }
+
+def _get_base_url():
+    base_id = os.environ.get('AIRTABLE_BASE_ID', AIRTABLE_BASE_ID)
+    return f"https://api.airtable.com/v0/{base_id}"
 
 
 def _get_records(table_name, max_records=100):
     """Fetch all records from an Airtable table."""
     records = []
     offset = None
+    url = _get_base_url()
+    headers = _get_headers()
     while True:
         params = {"maxRecords": max_records}
         if offset:
             params["offset"] = offset
-        r = requests.get(f"{AIRTABLE_URL}/{table_name}", headers=HEADERS, params=params)
+        r = requests.get(f"{url}/{table_name}", headers=headers, params=params)
         if r.status_code != 200:
             logger.error(f"Airtable GET {table_name} failed: {r.status_code} {r.text}")
             break
@@ -42,10 +50,12 @@ def _get_records(table_name, max_records=100):
 def _create_records(table_name, records_data):
     """Create records in Airtable (max 10 per request)."""
     created = []
+    url = _get_base_url()
+    headers = _get_headers()
     for i in range(0, len(records_data), 10):
         batch = records_data[i:i+10]
         payload = {"records": [{"fields": r} for r in batch]}
-        r = requests.post(f"{AIRTABLE_URL}/{table_name}", headers=HEADERS, json=payload)
+        r = requests.post(f"{url}/{table_name}", headers=headers, json=payload)
         if r.status_code == 200:
             created.extend(r.json().get("records", []))
         else:
@@ -56,10 +66,12 @@ def _create_records(table_name, records_data):
 def _update_records(table_name, updates):
     """Update records in Airtable (max 10 per request). Updates is list of {id, fields}."""
     updated = []
+    url = _get_base_url()
+    headers = _get_headers()
     for i in range(0, len(updates), 10):
         batch = updates[i:i+10]
         payload = {"records": batch}
-        r = requests.patch(f"{AIRTABLE_URL}/{table_name}", headers=HEADERS, json=payload)
+        r = requests.patch(f"{url}/{table_name}", headers=headers, json=payload)
         if r.status_code == 200:
             updated.extend(r.json().get("records", []))
         else:
