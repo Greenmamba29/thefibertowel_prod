@@ -290,7 +290,7 @@ async def full_sync(db):
     # Store sync log
     await db.sync_logs.insert_one({
         "id": str(__import__('uuid').uuid4()),
-        "results": results,
+        "results": {k: v for k, v in results.items() if k != "_id"},
         "created_at": datetime.now(timezone.utc).isoformat()
     })
 
