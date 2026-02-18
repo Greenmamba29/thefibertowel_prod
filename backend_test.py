@@ -12,8 +12,9 @@ class FiberTileAPITester:
         self.tests_run = 0
         self.tests_passed = 0
         self.failed_tests = []
-        self.customer_email = f"test_{int(time.time())}@fibertile.com"
-        self.customer_password = "TestPass123!"
+        # Use the specific test user credentials provided
+        self.customer_email = "test-intel@hotelchain.com"
+        self.customer_password = "test123"
 
     def log_test(self, test_name, success, details="", response_data=None):
         """Log test results"""
