@@ -39,6 +39,7 @@ function App() {
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/pricing" element={<Pricing />} />
               <Route path="/contact" element={<Contact />} />
+<Route path="/admin" element={<AdminDashboard />} />
             </Routes>
             <Footer />
             <Toaster position="bottom-right" theme="dark" richColors />
