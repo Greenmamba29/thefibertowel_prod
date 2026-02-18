@@ -2,8 +2,12 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/auth';
 import { dashboardApi, orderApi, subscriptionApi } from '@/lib/api';
-import { Package, Repeat, DollarSign, TrendingUp, ArrowRight, Pause, Play, Clock, FileText, Brain, RefreshCw, Loader2 } from 'lucide-react';
+import { Package, Repeat, DollarSign, TrendingUp, ArrowRight, Pause, Play, Clock, FileText, Brain, RefreshCw, Loader2, Upload, Shield } from 'lucide-react';
 import ReorderIntelligence from '@/components/ReorderIntelligence';
+import BulkUpload from '@/components/dashboard/BulkUpload';
+import SupplyRiskWidget from '@/components/dashboard/SupplyRiskWidget';
+import ContractPortal from '@/components/dashboard/ContractPortal';
+import InvoiceView from '@/components/dashboard/InvoiceView';
 import { toast } from 'sonner';
 
 const API_BASE = process.env.REACT_APP_BACKEND_URL;
@@ -76,6 +80,7 @@ export default function Dashboard() {
     { key: 'orders', label: 'Orders', icon: Package },
     { key: 'subscriptions', label: 'Subscriptions', icon: Repeat },
     { key: 'invoices', label: 'Invoices', icon: FileText },
+    { key: 'enterprise', label: 'Enterprise', icon: Shield },
   ];
 
   return (
@@ -125,7 +130,15 @@ export default function Dashboard() {
 
       <div className="max-w-7xl mx-auto px-6 py-8">
         {/* Intelligence Tab */}
-        {tab === 'intelligence' && <ReorderIntelligence />}
+        {tab === 'intelligence' && (
+          <div className="space-y-8">
+            <ReorderIntelligence />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <SupplyRiskWidget />
+              {/* Additional intelligence widgets could go here */}
+            </div>
+          </div>
+        )}
 
         {/* Overview Tab */}
         {tab === 'overview' && (
@@ -153,13 +166,17 @@ export default function Dashboard() {
                 </div>
                 <ArrowRight className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
               </Link>
-              <Link to="/contact" className="bg-[#18181B] border border-border/40 hover:border-primary/40 p-6 flex items-center justify-between group transition-all" data-testid="quick-enterprise">
+              <button 
+                onClick={() => setTab('enterprise')}
+                className="bg-[#18181B] border border-border/40 hover:border-primary/40 p-6 flex items-center justify-between group transition-all text-left w-full" 
+                data-testid="quick-enterprise"
+              >
                 <div>
-                  <h3 className="font-heading text-lg font-bold group-hover:text-primary transition-colors">Enterprise Upgrade</h3>
-                  <p className="text-sm text-muted-foreground">Custom pricing & Net-30 terms</p>
+                  <h3 className="font-heading text-lg font-bold group-hover:text-primary transition-colors">Enterprise Portal</h3>
+                  <p className="text-sm text-muted-foreground">Bulk Upload & Contracts</p>
                 </div>
                 <ArrowRight className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
-              </Link>
+              </button>
             </div>
 
             {/* Sync Status */}
@@ -190,6 +207,15 @@ export default function Dashboard() {
         {/* Orders Tab */}
         {tab === 'orders' && (
           <div data-testid="orders-list">
+            <div className="mb-6 flex justify-end">
+               <button 
+                 onClick={() => setTab('enterprise')}
+                 className="flex items-center gap-2 bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 px-4 py-2 text-sm font-bold uppercase tracking-wide transition-colors"
+               >
+                 <Upload className="w-4 h-4" /> Bulk Upload CSV
+               </button>
+            </div>
+
             {orders.length === 0 ? (
               <div className="bg-[#18181B] border border-border/40 p-12 text-center">
                 <p className="text-muted-foreground mb-4">No orders yet</p>
@@ -284,33 +310,39 @@ export default function Dashboard() {
             ) : (
               <div className="space-y-4">
                 {invoices.map(inv => (
-                  <div key={inv.id} className="bg-[#18181B] border border-border/40 p-6" data-testid={`invoice-${inv.invoice_number}`}>
-                    <div className="flex items-center justify-between mb-4">
-                      <div>
-                        <div className="flex items-center gap-3">
-                          <FileText className="w-4 h-4 text-primary" />
-                          <p className="font-mono text-sm font-bold">{inv.invoice_number}</p>
-                        </div>
-                        <p className="font-mono text-xs text-muted-foreground mt-1">{new Date(inv.created_at).toLocaleString()}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-mono text-lg font-bold text-primary">${inv.total?.toFixed(2)}</p>
-                        <span className={`font-mono text-xs px-2 py-0.5 ${inv.status === 'paid' ? 'bg-green-500/10 text-green-500' : 'bg-yellow-500/10 text-yellow-500'}`}>
-                          {inv.status}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between text-xs text-muted-foreground border-t border-border/10 pt-3 mt-3">
-                      <span className="font-mono">Payment: {inv.payment_method}</span>
-                      <span className="font-mono">Due: {new Date(inv.due_date).toLocaleDateString()}</span>
-                      <span className="font-mono">{inv.items?.length || 0} items</span>
-                    </div>
-                  </div>
+                  <InvoiceView key={inv.id} invoice={inv} />
                 ))}
               </div>
             )}
           </div>
         )}
+
+        {/* Enterprise Tab */}
+        {tab === 'enterprise' && (
+          <div className="space-y-8" data-testid="enterprise-section">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <div>
+                <h3 className="font-heading text-2xl font-bold mb-4">Bulk Order</h3>
+                <BulkUpload onUploadComplete={() => {
+                  toast.success('Orders refreshed');
+                  orderApi.list().then(r => setOrders(r.data.orders || [])).catch(() => {});
+                  setTab('orders');
+                }} />
+              </div>
+              
+              <div>
+                <h3 className="font-heading text-2xl font-bold mb-4">Supply Intelligence</h3>
+                <SupplyRiskWidget />
+              </div>
+            </div>
+
+            <div>
+              <h3 className="font-heading text-2xl font-bold mb-4">Contract Portal</h3>
+              <ContractPortal />
+            </div>
+          </div>
+        )}
+
       </div>
     </main>
   );
