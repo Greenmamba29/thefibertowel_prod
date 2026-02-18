@@ -810,6 +810,69 @@ async def seed_data():
     
     return {"message": f"Seeded {len(products)} products", "seeded": True}
 
+# ─── AIRTABLE SYNC ROUTES ──────────────────────────────────────────────────────
+
+@api_router.post("/admin/sync")
+async def run_full_sync():
+    """Full bidirectional Airtable sync — push products/customers/orders, pull supplier intelligence."""
+    try:
+        results = await full_sync(db)
+        return {"success": True, "results": results}
+    except Exception as e:
+        logger.error(f"Sync error: {e}")
+        raise HTTPException(500, f"Sync failed: {str(e)}")
+
+@api_router.get("/admin/sync/status")
+async def get_sync_status():
+    """Get last sync log."""
+    last_sync = await db.sync_logs.find_one({}, {"_id": 0}, sort=[("created_at", -1)])
+    supplier_count = await db.suppliers.count_documents({})
+    rule_count = await db.pricing_rules.count_documents({})
+    return {
+        "last_sync": last_sync,
+        "suppliers_synced": supplier_count,
+        "pricing_rules_synced": rule_count
+    }
+
+@api_router.get("/admin/suppliers")
+async def list_suppliers():
+    """List all suppliers from Airtable sync."""
+    suppliers = await db.suppliers.find({}, {"_id": 0}).to_list(100)
+    return {"suppliers": suppliers, "total": len(suppliers)}
+
+# ─── REORDER INTELLIGENCE ROUTES ──────────────────────────────────────────────
+
+@api_router.get("/intelligence/customer")
+async def customer_intelligence(customer: dict = Depends(require_auth)):
+    """Get personalized reorder intelligence for the authenticated customer."""
+    intel = await get_customer_intelligence(db, customer["id"])
+    return intel
+
+@api_router.get("/intelligence/fleet")
+async def fleet_intelligence():
+    """Platform-wide intelligence (admin view)."""
+    intel = await generate_fleet_intelligence(db)
+    return intel
+
+# ─── INVOICE ROUTES ────────────────────────────────────────────────────────────
+
+@api_router.get("/invoices")
+async def list_invoices(customer: dict = Depends(require_auth)):
+    """List all invoices for the authenticated customer."""
+    invoices = await db.invoices.find(
+        {"customer_id": customer["id"]}, {"_id": 0}
+    ).sort("created_at", -1).to_list(100)
+    return {"invoices": invoices}
+
+@api_router.get("/invoices/{invoice_id}")
+async def get_invoice(invoice_id: str, customer: dict = Depends(require_auth)):
+    invoice = await db.invoices.find_one(
+        {"id": invoice_id, "customer_id": customer["id"]}, {"_id": 0}
+    )
+    if not invoice:
+        raise HTTPException(404, "Invoice not found")
+    return invoice
+
 # ─── HEALTH CHECK ──────────────────────────────────────────────────────────────
 
 @api_router.get("/")
