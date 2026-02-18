@@ -319,6 +319,10 @@ class FiberTileAPITester:
         self.test_dashboard_endpoints()
         self.test_contact_endpoint()
         self.test_admin_endpoints()
+        # New tests for iteration 2
+        self.test_airtable_sync_endpoints()
+        self.test_intelligence_endpoints()
+        self.test_invoice_endpoints()
         
         # Final results
         end_time = time.time()
