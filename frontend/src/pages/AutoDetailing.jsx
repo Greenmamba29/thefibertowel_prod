@@ -28,7 +28,7 @@ export default function AutoDetailing() {
 
       <section className="py-24 px-6">
         <div className="max-w-7xl mx-auto">
-          <h2 className="font-heading text-3xl font-bold mb-12">Why Professionals Choose TheFiberTile</h2>
+          <h2 className="font-heading text-3xl font-bold mb-12">Why Professionals Choose TheFiberTowel</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {[
               { icon: Shield, title: 'Zero-Scratch Guarantee', desc: 'Ultra-fine 80/20 polyester/polyamide split-weave. Paint-safe certified. No residue, no lint, no swirl marks.' },
