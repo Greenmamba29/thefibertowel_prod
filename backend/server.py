@@ -125,6 +125,13 @@ async def require_auth(request: Request) -> dict:
         raise HTTPException(status_code=401, detail="Authentication required")
     return customer
 
+
+async def require_admin(request: Request) -> dict:
+    customer = await get_current_customer(request)
+    if not customer or customer.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin privileges required")
+    return customer
+
 # ─── TIER PRICING ENGINE (Medusa-inspired) ────────────────────────────────────
 
 def calculate_tier_price(tier_pricing: list, quantity: int) -> dict:
