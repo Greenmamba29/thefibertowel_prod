@@ -45,8 +45,8 @@ export default function Footer() {
           <div>
             <h4 className="font-heading text-sm font-bold uppercase tracking-wider mb-4 text-foreground">Contact</h4>
             <div className="space-y-2.5 text-sm text-muted-foreground">
-              <p>Enterprise: sales@thefibertile.com</p>
-              <p>Support: support@thefibertile.com</p>
+              <p>Enterprise: sales@thefibertowel.com</p>
+              <p>Support: support@thefibertowel.com</p>
               <p className="font-mono text-xs text-primary">MON-FRI 8AM-6PM EST</p>
             </div>
           </div>
