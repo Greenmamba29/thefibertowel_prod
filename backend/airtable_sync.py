@@ -200,7 +200,7 @@ async def sync_orders_to_airtable(db):
         fields = {
             "Order Number": order_num,
             "Order Date": o.get("created_at", "")[:10] if o.get("created_at") else None,
-            "Order Status": o.get("status", "pending").capitalize(),
+            "Order Status": "Processing" if o.get("status") == "confirmed" else "Pending",
             "Total Amount": o.get("total", 0),
             "Recurring Subscription": False,
             "Notes": f"Items: {len(o.get('items', []))} | Payment: {o.get('payment_status', 'unknown')}"
