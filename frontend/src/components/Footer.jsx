@@ -12,7 +12,7 @@ export default function Footer() {
                 <span className="font-heading font-bold text-sm text-white">FT</span>
               </div>
               <span className="font-heading text-lg font-bold tracking-tight">
-                THE<span className="text-primary">FIBER</span>TILE
+                THE<span className="text-primary">FIBER</span>TOWEL
               </span>
             </div>
             <p className="text-sm text-muted-foreground leading-relaxed">
