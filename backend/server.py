@@ -812,7 +812,7 @@ async def seed_data():
 
 @api_router.get("/")
 async def root():
-    return {"message": "TheFiberTile B2B API", "version": "1.0.0"}
+    return {"message": "TheFiberTowel B2B API", "version": "1.0.0"}
 
 @api_router.get("/health")
 async def health():
