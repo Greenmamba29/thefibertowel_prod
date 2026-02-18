@@ -2,7 +2,11 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/auth';
 import { dashboardApi, orderApi, subscriptionApi } from '@/lib/api';
-import { Package, Repeat, DollarSign, TrendingUp, ArrowRight, Pause, Play, Clock } from 'lucide-react';
+import { Package, Repeat, DollarSign, TrendingUp, ArrowRight, Pause, Play, Clock, FileText, Brain, RefreshCw, Loader2 } from 'lucide-react';
+import ReorderIntelligence from '@/components/ReorderIntelligence';
+import { toast } from 'sonner';
+
+const API_BASE = process.env.REACT_APP_BACKEND_URL;
 
 export default function Dashboard() {
   const { customer, loading: authLoading } = useAuth();
@@ -10,7 +14,10 @@ export default function Dashboard() {
   const [stats, setStats] = useState(null);
   const [orders, setOrders] = useState([]);
   const [subs, setSubs] = useState([]);
-  const [tab, setTab] = useState('overview');
+  const [invoices, setInvoices] = useState([]);
+  const [tab, setTab] = useState('intelligence');
+  const [syncing, setSyncing] = useState(false);
+  const [syncStatus, setSyncStatus] = useState(null);
 
   useEffect(() => {
     if (!authLoading && !customer) navigate('/auth');
@@ -18,9 +25,22 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (customer) {
+      const token = localStorage.getItem('ft_token');
+      const headers = { Authorization: `Bearer ${token}` };
+      
       dashboardApi.stats().then(r => setStats(r.data)).catch(() => {});
       orderApi.list().then(r => setOrders(r.data.orders || [])).catch(() => {});
       subscriptionApi.list().then(r => setSubs(r.data.subscriptions || [])).catch(() => {});
+      
+      fetch(`${API_BASE}/api/invoices`, { headers })
+        .then(r => r.json())
+        .then(d => setInvoices(d.invoices || []))
+        .catch(() => {});
+
+      fetch(`${API_BASE}/api/admin/sync/status`, { headers })
+        .then(r => r.json())
+        .then(d => setSyncStatus(d))
+        .catch(() => {});
     }
   }, [customer]);
 
@@ -29,37 +49,74 @@ export default function Dashboard() {
       await subscriptionApi.update(subId, { status: action });
       const res = await subscriptionApi.list();
       setSubs(res.data.subscriptions || []);
-    } catch (e) { /* silent */ }
+      toast.success(`Subscription ${action}`);
+    } catch { toast.error('Failed to update subscription'); }
+  };
+
+  const handleSync = async () => {
+    setSyncing(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/admin/sync`, { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        toast.success('Airtable sync complete');
+        const token = localStorage.getItem('ft_token');
+        const statusRes = await fetch(`${API_BASE}/api/admin/sync/status`, { headers: { Authorization: `Bearer ${token}` } });
+        setSyncStatus(await statusRes.json());
+      }
+    } catch { toast.error('Sync failed'); }
+    finally { setSyncing(false); }
   };
 
   if (authLoading || !customer) return null;
 
   const TABS = [
-    { key: 'overview', label: 'Overview' },
-    { key: 'orders', label: 'Orders' },
-    { key: 'subscriptions', label: 'Subscriptions' },
+    { key: 'intelligence', label: 'Intelligence', icon: Brain },
+    { key: 'overview', label: 'Overview', icon: TrendingUp },
+    { key: 'orders', label: 'Orders', icon: Package },
+    { key: 'subscriptions', label: 'Subscriptions', icon: Repeat },
+    { key: 'invoices', label: 'Invoices', icon: FileText },
   ];
 
   return (
     <main className="pt-20 min-h-screen" data-testid="dashboard-page">
       {/* Header */}
       <div className="border-b border-border/40 px-6">
-        <div className="max-w-7xl mx-auto py-8">
-          <p className="font-mono text-xs text-primary mb-2">{customer.company_name} &middot; {customer.industry?.replace('_', ' ')}</p>
-          <h1 className="font-heading text-3xl md:text-4xl font-bold" data-testid="dashboard-title">Supply Dashboard</h1>
+        <div className="max-w-7xl mx-auto py-8 flex items-center justify-between">
+          <div>
+            <p className="font-mono text-xs text-primary mb-2">{customer.company_name} &middot; {customer.industry?.replace('_', ' ')}</p>
+            <h1 className="font-heading text-3xl md:text-4xl font-bold" data-testid="dashboard-title">Supply Dashboard</h1>
+          </div>
+          <div className="flex items-center gap-3">
+            {syncStatus?.last_sync && (
+              <span className="font-mono text-[10px] text-muted-foreground hidden md:block">
+                Last sync: {new Date(syncStatus.last_sync.created_at).toLocaleString()}
+              </span>
+            )}
+            <button
+              onClick={handleSync}
+              disabled={syncing}
+              className="flex items-center gap-2 border border-border/40 hover:border-primary/50 px-4 py-2 text-sm font-mono transition-colors disabled:opacity-50"
+              data-testid="sync-btn"
+            >
+              {syncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+              Sync Airtable
+            </button>
+          </div>
         </div>
       </div>
 
       {/* Tab Nav */}
-      <div className="border-b border-border/40 px-6">
+      <div className="border-b border-border/40 px-6 overflow-x-auto">
         <div className="max-w-7xl mx-auto flex gap-0">
           {TABS.map(t => (
             <button
               key={t.key}
               onClick={() => setTab(t.key)}
-              className={`py-3 px-6 text-sm font-mono uppercase tracking-wider border-b-2 transition-colors ${tab === t.key ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+              className={`py-3 px-5 text-sm font-mono uppercase tracking-wider border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${tab === t.key ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
               data-testid={`tab-${t.key}`}
             >
+              <t.icon className="w-3.5 h-3.5" />
               {t.label}
             </button>
           ))}
@@ -67,10 +124,12 @@ export default function Dashboard() {
       </div>
 
       <div className="max-w-7xl mx-auto px-6 py-8">
+        {/* Intelligence Tab */}
+        {tab === 'intelligence' && <ReorderIntelligence />}
+
         {/* Overview Tab */}
         {tab === 'overview' && (
           <div className="space-y-8">
-            {/* Stats Grid */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4" data-testid="stats-grid">
               {[
                 { icon: Package, label: 'Total Orders', value: stats?.total_orders || 0, color: 'text-primary' },
@@ -86,7 +145,6 @@ export default function Dashboard() {
               ))}
             </div>
 
-            {/* Quick Actions */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Link to="/products" className="bg-[#18181B] border border-border/40 hover:border-primary/40 p-6 flex items-center justify-between group transition-all" data-testid="quick-new-order">
                 <div>
@@ -104,26 +162,25 @@ export default function Dashboard() {
               </Link>
             </div>
 
-            {/* Recent Orders Preview */}
-            {orders.length > 0 && (
-              <div className="bg-[#18181B] border border-border/40 overflow-hidden">
-                <div className="px-6 py-4 border-b border-border/40 flex items-center justify-between">
-                  <h3 className="font-heading text-sm uppercase tracking-wider">Recent Orders</h3>
-                  <button onClick={() => setTab('orders')} className="font-mono text-xs text-primary hover:underline">View all</button>
-                </div>
-                <div className="divide-y divide-border/10">
-                  {orders.slice(0, 3).map(order => (
-                    <div key={order.id} className="px-6 py-4 flex items-center justify-between">
-                      <div>
-                        <p className="font-mono text-sm">{order.id.slice(0, 8)}...</p>
-                        <p className="font-mono text-xs text-muted-foreground">{new Date(order.created_at).toLocaleDateString()}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-mono text-sm font-bold text-primary">${order.total?.toFixed(2)}</p>
-                        <p className={`font-mono text-xs ${order.status === 'confirmed' ? 'text-green-500' : 'text-yellow-500'}`}>{order.status}</p>
-                      </div>
-                    </div>
-                  ))}
+            {/* Sync Status */}
+            {syncStatus && (
+              <div className="bg-[#18181B] border border-border/40 p-6" data-testid="sync-status">
+                <h3 className="font-heading text-sm uppercase tracking-wider mb-4">Airtable Integration</h3>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                  <div>
+                    <p className="font-mono text-xs text-muted-foreground">Suppliers Synced</p>
+                    <p className="font-mono text-lg font-bold">{syncStatus.suppliers_synced}</p>
+                  </div>
+                  <div>
+                    <p className="font-mono text-xs text-muted-foreground">Pricing Rules</p>
+                    <p className="font-mono text-lg font-bold">{syncStatus.pricing_rules_synced}</p>
+                  </div>
+                  <div>
+                    <p className="font-mono text-xs text-muted-foreground">Last Sync</p>
+                    <p className="font-mono text-sm">
+                      {syncStatus.last_sync ? new Date(syncStatus.last_sync.created_at).toLocaleString() : 'Never'}
+                    </p>
+                  </div>
                 </div>
               </div>
             )}
@@ -208,6 +265,45 @@ export default function Dashboard() {
                           <Play className="w-3 h-3" /> Resume
                         </button>
                       )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Invoices Tab */}
+        {tab === 'invoices' && (
+          <div data-testid="invoices-list">
+            {invoices.length === 0 ? (
+              <div className="bg-[#18181B] border border-border/40 p-12 text-center">
+                <p className="text-muted-foreground mb-4">No invoices yet</p>
+                <p className="text-xs text-muted-foreground">Invoices are automatically generated for each completed order.</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {invoices.map(inv => (
+                  <div key={inv.id} className="bg-[#18181B] border border-border/40 p-6" data-testid={`invoice-${inv.invoice_number}`}>
+                    <div className="flex items-center justify-between mb-4">
+                      <div>
+                        <div className="flex items-center gap-3">
+                          <FileText className="w-4 h-4 text-primary" />
+                          <p className="font-mono text-sm font-bold">{inv.invoice_number}</p>
+                        </div>
+                        <p className="font-mono text-xs text-muted-foreground mt-1">{new Date(inv.created_at).toLocaleString()}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-mono text-lg font-bold text-primary">${inv.total?.toFixed(2)}</p>
+                        <span className={`font-mono text-xs px-2 py-0.5 ${inv.status === 'paid' ? 'bg-green-500/10 text-green-500' : 'bg-yellow-500/10 text-yellow-500'}`}>
+                          {inv.status}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-muted-foreground border-t border-border/10 pt-3 mt-3">
+                      <span className="font-mono">Payment: {inv.payment_method}</span>
+                      <span className="font-mono">Due: {new Date(inv.due_date).toLocaleDateString()}</span>
+                      <span className="font-mono">{inv.items?.length || 0} items</span>
                     </div>
                   </div>
                 ))}
