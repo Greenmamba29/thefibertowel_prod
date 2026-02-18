@@ -16,6 +16,11 @@ from emergentintegrations.payments.stripe.checkout import (
 )
 from airtable_sync import full_sync, sync_products_to_airtable, pull_supplier_intelligence
 from reorder_intelligence import get_customer_intelligence, generate_fleet_intelligence
+from supply_risk import calculate_supply_risk
+from invoice_pdf import generate_invoice_pdf
+from fastapi.responses import Response
+import csv
+import io
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
