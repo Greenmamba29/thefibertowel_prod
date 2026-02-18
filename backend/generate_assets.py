@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 from emergentintegrations.llm.chat import LlmChat, UserMessage
 
 # Load environment variables
-load_dotenv()
+load_dotenv('/app/backend/.env')
 
 # Get API Key
 api_key = os.getenv("EMERGENT_LLM_KEY")
