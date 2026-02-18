@@ -243,7 +243,7 @@ async def pull_supplier_intelligence(db):
 
 async def pull_pricing_rules(db):
     """Pull pricing rules from Airtable."""
-    rules = _get_records("Pricing Rules")
+    rules = _get_records("Pricing%20Rules")
     synced = 0
     for r in rules:
         fields = r.get("fields", {})
