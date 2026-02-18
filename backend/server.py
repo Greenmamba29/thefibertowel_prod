@@ -77,6 +77,21 @@ class ContactRequest(BaseModel):
     message: str
     volume_estimate: Optional[str] = None
 
+class ContractCreate(BaseModel):
+    customer_id: Optional[str] = None
+    company_name: str
+    industry: str
+    annual_volume_target: int
+    pricing_overrides: Optional[Dict[str, float]] = None
+    payment_terms: str = "standard"
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
+    notes: Optional[str] = None
+
+class Net30Request(BaseModel):
+    order_id: str
+    reason: Optional[str] = None
+
 # ─── AUTH HELPERS ──────────────────────────────────────────────────────────────
 
 def hash_password(password: str) -> str:
