@@ -18,6 +18,7 @@ import Dashboard from "@/pages/Dashboard";
 import Pricing from "@/pages/Pricing";
 import Contact from "@/pages/Contact";
 
+import AdminDashboard from "@/pages/AdminDashboard";
 function App() {
   return (
     <BrowserRouter>
