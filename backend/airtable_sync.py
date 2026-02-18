@@ -283,10 +283,13 @@ async def full_sync(db):
     results["push"]["suppliers"] = await sync_suppliers_to_airtable(db)
     results["push"]["customers"] = await sync_customers_to_airtable(db)
     results["push"]["orders"] = await sync_orders_to_airtable(db)
+    results["push"]["contracts"] = await sync_contracts_to_airtable(db)
+    results["push"]["pricing_rules"] = await push_pricing_rules_to_airtable(db)
 
     # Pull from Airtable
     results["pull"]["suppliers"] = await pull_supplier_intelligence(db)
     results["pull"]["pricing_rules"] = await pull_pricing_rules(db)
+    results["pull"]["contracts"] = await pull_contracts(db)
 
     # Store sync log
     await db.sync_logs.insert_one({
