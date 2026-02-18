@@ -89,6 +89,7 @@ async def sync_products_to_airtable(db):
     to_update = []
 
     for p in products:
+        cat_map = {"microfiber": "Microfiber Towels", "bamboo": "Cloths", "cotton": "Cloths"}
         fields = {
             "Product Name": p["title"],
             "SKU": p["sku"],
@@ -96,7 +97,7 @@ async def sync_products_to_airtable(db):
             "Base Price": p.get("tier_pricing", [{}])[1].get("price", 0) if len(p.get("tier_pricing", [])) > 1 else 0,
             "Available Inventory": 10000,
             "Status": "Active",
-            "Category": p.get("category", "microfiber").capitalize(),
+            "Category": cat_map.get(p.get("category", "microfiber"), "Microfiber Towels"),
         }
 
         if p["sku"] in existing_skus:
