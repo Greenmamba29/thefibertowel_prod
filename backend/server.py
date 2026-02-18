@@ -912,6 +912,267 @@ async def get_invoice(invoice_id: str, customer: dict = Depends(require_auth)):
         raise HTTPException(404, "Invoice not found")
     return invoice
 
+@api_router.get("/invoices/{invoice_id}/pdf")
+async def download_invoice_pdf(invoice_id: str, customer: dict = Depends(require_auth)):
+    """Generate and return invoice PDF."""
+    invoice = await db.invoices.find_one(
+        {"id": invoice_id, "customer_id": customer["id"]}, {"_id": 0}
+    )
+    if not invoice:
+        raise HTTPException(404, "Invoice not found")
+
+    pdf_bytes = generate_invoice_pdf(invoice, customer)
+    filename = f"{invoice.get('invoice_number', 'invoice')}.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+    )
+
+# ─── BULK CSV ORDER UPLOAD ─────────────────────────────────────────────────────
+
+@api_router.post("/orders/bulk-upload")
+async def bulk_csv_upload(request: Request, customer: dict = Depends(require_auth)):
+    """Upload CSV file with SKU + quantity columns to create a bulk order."""
+    form = await request.form()
+    file = form.get("file")
+    if not file:
+        raise HTTPException(400, "No file uploaded")
+
+    content = await file.read()
+    text = content.decode("utf-8-sig")
+    reader = csv.DictReader(io.StringIO(text))
+
+    items = []
+    errors = []
+    row_num = 0
+
+    for row in reader:
+        row_num += 1
+        sku = (row.get("sku") or row.get("SKU") or "").strip()
+        qty_str = (row.get("quantity") or row.get("Quantity") or row.get("qty") or row.get("QTY") or "0").strip()
+
+        if not sku:
+            errors.append(f"Row {row_num}: missing SKU")
+            continue
+
+        try:
+            qty = int(qty_str)
+        except ValueError:
+            errors.append(f"Row {row_num}: invalid quantity '{qty_str}'")
+            continue
+
+        if qty <= 0:
+            errors.append(f"Row {row_num}: quantity must be > 0")
+            continue
+
+        product = await db.products.find_one({"sku": sku, "status": "active"}, {"_id": 0})
+        if not product:
+            errors.append(f"Row {row_num}: SKU '{sku}' not found")
+            continue
+
+        pricing = calculate_tier_price(product.get("tier_pricing", []), qty)
+        items.append({
+            "product_id": product["id"],
+            "sku": sku,
+            "title": product["title"],
+            "quantity": qty,
+            "unit_price": pricing["unit_price"],
+            "total": pricing["total"],
+            "tier_name": pricing["tier_name"]
+        })
+
+    if not items:
+        return {"success": False, "errors": errors, "message": "No valid items found in CSV"}
+
+    subtotal = round(sum(i["total"] for i in items), 2)
+
+    # Create the order
+    order_id = str(uuid.uuid4())
+    order = {
+        "id": order_id,
+        "customer_id": customer["id"],
+        "items": items,
+        "subtotal": subtotal,
+        "total": subtotal,
+        "status": "pending_payment",
+        "payment_status": "unpaid",
+        "source": "bulk_csv_upload",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.orders.insert_one(order)
+
+    # Auto-generate invoice
+    invoice = {
+        "id": str(uuid.uuid4()),
+        "invoice_number": f"INV-{order_id[:8].upper()}",
+        "order_id": order_id,
+        "customer_id": customer["id"],
+        "items": items,
+        "subtotal": subtotal,
+        "tax": 0,
+        "total": subtotal,
+        "status": "unpaid",
+        "payment_method": "pending",
+        "due_date": (datetime.now(timezone.utc) + timedelta(days=30)).isoformat(),
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.invoices.insert_one(invoice)
+
+    return {
+        "success": True,
+        "order_id": order_id,
+        "invoice_number": invoice["invoice_number"],
+        "items_count": len(items),
+        "total": subtotal,
+        "errors": errors,
+        "message": f"Bulk order created: {len(items)} items, ${subtotal:.2f} total"
+    }
+
+# ─── NET-30 PAYMENT TERMS ─────────────────────────────────────────────────────
+
+@api_router.post("/net30/request")
+async def request_net30(data: Net30Request, customer: dict = Depends(require_auth)):
+    """Request Net-30 payment terms for an order."""
+    order = await db.orders.find_one(
+        {"id": data.order_id, "customer_id": customer["id"]}, {"_id": 0}
+    )
+    if not order:
+        raise HTTPException(404, "Order not found")
+
+    if not customer.get("net_30_enabled"):
+        # Check if enterprise account or has contract
+        contract = await db.contracts.find_one(
+            {"customer_id": customer["id"], "status": "active"}, {"_id": 0}
+        )
+        if not contract:
+            raise HTTPException(403, "Net-30 requires an active enterprise contract. Contact sales@thefibertowel.com")
+
+    # Update order to net-30
+    await db.orders.update_one(
+        {"id": data.order_id},
+        {"$set": {
+            "payment_terms": "net_30",
+            "payment_status": "net_30_pending",
+            "net_30_due_date": (datetime.now(timezone.utc) + timedelta(days=30)).isoformat(),
+            "status": "confirmed"
+        }}
+    )
+
+    # Update invoice
+    await db.invoices.update_one(
+        {"order_id": data.order_id},
+        {"$set": {
+            "payment_terms": "net_30",
+            "status": "net_30_pending",
+            "due_date": (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
+        }}
+    )
+
+    return {"success": True, "message": "Net-30 terms applied. Payment due in 30 days."}
+
+@api_router.post("/net30/capture/{order_id}")
+async def capture_net30(order_id: str):
+    """Admin: Mark a Net-30 order as paid (manual capture)."""
+    result = await db.orders.update_one(
+        {"id": order_id, "payment_terms": "net_30"},
+        {"$set": {"payment_status": "paid", "paid_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(404, "Net-30 order not found")
+
+    await db.invoices.update_one(
+        {"order_id": order_id},
+        {"$set": {"status": "paid"}}
+    )
+    return {"success": True, "message": "Payment captured"}
+
+# ─── ENTERPRISE CONTRACT PORTAL ───────────────────────────────────────────────
+
+@api_router.post("/contracts")
+async def create_contract(data: ContractCreate, customer: dict = Depends(require_auth)):
+    """Create or request an enterprise contract."""
+    contract = {
+        "id": str(uuid.uuid4()),
+        "customer_id": data.customer_id or customer["id"],
+        "company_name": data.company_name,
+        "industry": data.industry,
+        "annual_volume_target": data.annual_volume_target,
+        "pricing_overrides": data.pricing_overrides or {},
+        "payment_terms": data.payment_terms,
+        "status": "pending_review",
+        "current_volume": 0,
+        "start_date": data.start_date or datetime.now(timezone.utc).isoformat()[:10],
+        "end_date": data.end_date or (datetime.now(timezone.utc) + timedelta(days=365)).isoformat()[:10],
+        "notes": data.notes or "",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.contracts.insert_one(contract)
+
+    # Enable net-30 for customer with active contract
+    await db.customers.update_one(
+        {"id": customer["id"]},
+        {"$set": {"net_30_enabled": True, "tier": "enterprise"}}
+    )
+
+    return {k: v for k, v in contract.items() if k != "_id"}
+
+@api_router.get("/contracts")
+async def list_contracts(customer: dict = Depends(require_auth)):
+    """List contracts for authenticated customer."""
+    contracts = await db.contracts.find(
+        {"customer_id": customer["id"]}, {"_id": 0}
+    ).sort("created_at", -1).to_list(50)
+    return {"contracts": contracts}
+
+@api_router.get("/contracts/{contract_id}")
+async def get_contract(contract_id: str, customer: dict = Depends(require_auth)):
+    contract = await db.contracts.find_one(
+        {"id": contract_id, "customer_id": customer["id"]}, {"_id": 0}
+    )
+    if not contract:
+        raise HTTPException(404, "Contract not found")
+
+    # Calculate volume tracking
+    orders = await db.orders.find(
+        {"customer_id": customer["id"], "status": "confirmed"}, {"_id": 0, "total": 1, "items": 1}
+    ).to_list(1000)
+    total_units = sum(item.get("quantity", 0) for o in orders for item in o.get("items", []))
+    contract["current_volume"] = total_units
+    contract["volume_progress_pct"] = round(total_units / max(contract["annual_volume_target"], 1) * 100, 1)
+
+    return contract
+
+@api_router.patch("/contracts/{contract_id}")
+async def update_contract(contract_id: str, request: Request, customer: dict = Depends(require_auth)):
+    body = await request.json()
+    allowed = {"pricing_overrides", "notes", "annual_volume_target"}
+    updates = {k: v for k, v in body.items() if k in allowed}
+    if not updates:
+        raise HTTPException(400, "No valid fields to update")
+
+    result = await db.contracts.update_one(
+        {"id": contract_id, "customer_id": customer["id"]},
+        {"$set": updates}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(404, "Contract not found")
+    return {"updated": True}
+
+# ─── SUPPLY RISK SCORE ─────────────────────────────────────────────────────────
+
+@api_router.get("/intelligence/supply-risk")
+async def get_supply_risk(customer: dict = Depends(require_auth)):
+    """Get supply chain risk assessment for customer."""
+    risk = await calculate_supply_risk(db, customer["id"])
+    return risk
+
+@api_router.get("/intelligence/supply-risk/global")
+async def get_global_supply_risk():
+    """Get platform-wide supply risk (admin)."""
+    risk = await calculate_supply_risk(db)
+    return risk
+
 # ─── HEALTH CHECK ──────────────────────────────────────────────────────────────
 
 @api_router.get("/")
