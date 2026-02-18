@@ -188,6 +188,66 @@ test_plan:
   test_all: false
   test_priority: "high_first"
 
+  - task: "Admin Dashboard Route Accessibility"
+    implemented: true
+    working: true
+    file: "/app/frontend/src/pages/AdminDashboard.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ /admin route is fully accessible with proper authentication. Admin users are correctly redirected to the admin dashboard, while non-admin users are redirected to auth page. Route protection working as expected."
+
+  - task: "Admin Dashboard Key Metrics Display"
+    implemented: true
+    working: true
+    file: "/app/frontend/src/pages/AdminDashboard.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ All key metrics are displaying correctly: Total Revenue ($18,482.5), Monthly Recurring Revenue ($0), Active Customers (5), and Pending Contracts (1). Metrics are pulling real data from backend analytics API and displaying with proper formatting and icons."
+
+  - task: "Admin Dashboard Charts Rendering"
+    implemented: true
+    working: true
+    file: "/app/frontend/src/pages/AdminDashboard.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Both charts are rendering correctly using Recharts library: Revenue Trend (30 Days) line chart and Order Volume bar chart. Charts display real data from backend analytics with proper styling, tooltips, and responsive containers."
+
+  - task: "Admin Dashboard Pending Contracts Section"
+    implemented: true
+    working: true
+    file: "/app/frontend/src/pages/AdminDashboard.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Pending Contracts section is fully functional. Shows '1 Pending' badge, displays Grand Hotels International contract with target volume and terms, includes 'APPROVE & UPGRADE' button for contract approval. Section properly handles both empty state and contract listings."
+
+  - task: "Admin Dashboard Active Customers List"
+    implemented: true
+    working: true
+    file: "/app/frontend/src/pages/AdminDashboard.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Active Customers list is working correctly. Displays customer companies (FiberTowel Admin Corp, Dashboard Test Company, Grand Hotels International) with proper tier badges (ENTERPRISE). Includes 'View All Customers' button and proper scrollable layout."
+
 agent_communication:
     - agent: "testing"
       message: "Home page testing completed successfully. All core functionality verified. Minor note: The headline text is 'Meet the Future of Hygiene' rather than 'Meet the Future of Vision' as mentioned in the review request, but this appears to be correct based on the app's theme (FiberTowel hygiene products). All other requirements met: background image loads, collection shows 3 products, Smart Surface Display feature present. Ready for production."
@@ -195,3 +255,5 @@ agent_communication:
       message: "Starting Dashboard Enterprise functionality testing. Will verify Enterprise tab existence, Bulk Upload component visibility, Supply Risk widget loading, and Contract Portal loading. Will also capture screenshot of Enterprise tab as requested."
     - agent: "testing"
       message: "✅ DASHBOARD ENTERPRISE TESTING COMPLETED SUCCESSFULLY! All requested components verified: 1) Enterprise tab exists and is clickable, 2) Bulk Upload component is visible with proper CSV upload functionality, 3) Supply Risk widget is loading and displaying risk data correctly, 4) Contract Portal is loading and showing appropriate content for test user. Screenshots captured of Enterprise tab as requested. Authentication system working properly. All components are functional and ready for production use."
+    - agent: "testing"
+      message: "✅ ADMIN DASHBOARD TESTING COMPLETED SUCCESSFULLY! All requested functionality verified: 1) /admin route is accessible with proper authentication, 2) Key Metrics display real data (Revenue: $18,482.5, MRR: $0, Active Customers: 5, Pending Contracts: 1), 3) Charts rendering correctly (Revenue Trend and Order Volume using Recharts), 4) Pending Contracts section shows 1 contract from Grand Hotels International with approve functionality, 5) Active Customers list displays 3 customers with enterprise tiers, 6) Admin mode indicator 'Full Access Mode' visible. Screenshots captured. Admin user creation and authentication working properly. All components functional and ready for production."
