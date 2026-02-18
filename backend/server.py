@@ -376,8 +376,9 @@ async def check_payment_status(session_id: str, request: Request):
         )
         
         if status.payment_status == "paid" and tx.get("payment_status") != "paid":
+            order_id = str(uuid.uuid4())
             order = {
-                "id": str(uuid.uuid4()),
+                "id": order_id,
                 "customer_id": tx["customer_id"],
                 "items": tx.get("cart_snapshot", []),
                 "subtotal": tx["amount"],
@@ -388,6 +389,24 @@ async def check_payment_status(session_id: str, request: Request):
                 "created_at": datetime.now(timezone.utc).isoformat()
             }
             await db.orders.insert_one(order)
+            
+            # Auto-generate invoice
+            invoice = {
+                "id": str(uuid.uuid4()),
+                "invoice_number": f"INV-{order_id[:8].upper()}",
+                "order_id": order_id,
+                "customer_id": tx["customer_id"],
+                "items": tx.get("cart_snapshot", []),
+                "subtotal": tx["amount"],
+                "tax": 0,
+                "total": tx["amount"],
+                "status": "paid",
+                "payment_method": "stripe",
+                "payment_session_id": session_id,
+                "due_date": (datetime.now(timezone.utc) + timedelta(days=30)).isoformat(),
+                "created_at": datetime.now(timezone.utc).isoformat()
+            }
+            await db.invoices.insert_one(invoice)
     
     return {
         "status": status.status,
