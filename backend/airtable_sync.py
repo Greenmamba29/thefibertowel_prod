@@ -307,7 +307,7 @@ async def push_pricing_rules_to_airtable(db):
     rules = [
         {
             "Rule Name": "Volume Discount - Hotels 5K+",
-            "Rule Type": "Volume Discount",
+            "Rule Type": "Customer Segment Pricing",
             "Active": True,
             "Discount Percentage": 5,
             "Minimum Quantity": 5000,
@@ -316,20 +316,20 @@ async def push_pricing_rules_to_airtable(db):
         },
         {
             "Rule Name": "Enterprise Contract - 15%",
-            "Rule Type": "Contract",
+            "Rule Type": "Contract Pricing",
             "Active": True,
             "Discount Percentage": 15,
             "Minimum Quantity": 10000,
-            "Customer Segment": "All",
+            "Customer Segment": "Other",
             "Notes": "Enterprise contract discount for 10K+ annual commitment"
         },
         {
             "Rule Name": "Auto Detailing Loyalty",
-            "Rule Type": "Loyalty",
+            "Rule Type": "Customer Segment Pricing",
             "Active": True,
             "Discount Percentage": 8,
             "Minimum Quantity": 1000,
-            "Customer Segment": "Auto Detailing",
+            "Customer Segment": "Auto Detailing Chain",
             "Notes": "Loyalty pricing for repeat auto detailing customers"
         }
     ]
