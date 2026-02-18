@@ -162,11 +162,11 @@ async def sync_customers_to_airtable(db):
     to_create = []
 
     industry_map = {
-        "hotel": "Hotel / Hospitality",
-        "auto_detailing": "Auto Detailing",
-        "university": "University / Facility",
-        "property_management": "Property Management",
-        "general": "General"
+        "hotel": "Hotel",
+        "auto_detailing": "Auto Detailing Chain",
+        "university": "University",
+        "property_management": "Property Management Firm",
+        "general": "Other"
     }
 
     for c in customers:
