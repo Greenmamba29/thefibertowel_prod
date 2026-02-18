@@ -20,7 +20,7 @@ export default function Navbar() {
               <span className="font-heading font-bold text-sm text-white">FT</span>
             </div>
             <span className="font-heading text-lg font-bold tracking-tight text-foreground">
-              THE<span className="text-primary">FIBER</span>TILE
+              THE<span className="text-primary">FIBER</span>TOWEL
             </span>
           </Link>
 
