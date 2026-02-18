@@ -42,6 +42,7 @@ httpx==0.28.1
 huggingface_hub==1.4.0
 idna==3.11
 importlib_metadata==8.7.1
+inflection==0.5.1
 iniconfig==2.3.0
 isort==7.0.0
 Jinja2==3.1.6
@@ -73,6 +74,7 @@ pluggy==1.6.0
 propcache==0.4.1
 proto-plus==1.27.1
 protobuf==5.29.6
+pyairtable==3.3.0
 pyasn1==0.6.2
 pyasn1_modules==0.4.2
 pycodestyle==2.14.0
