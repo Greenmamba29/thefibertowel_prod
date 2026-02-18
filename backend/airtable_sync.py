@@ -282,12 +282,14 @@ async def sync_contracts_to_airtable(db):
         cid = c.get("id", "")[:8]
         if cid in existing_ids:
             continue
+        status_map = {"pending_review": "Pending", "active": "Active", "expired": "Expired"}
         fields = {
             "Contract Name": f"{c.get('company_name', '')} - Enterprise",
-            "Contract Start Date": c.get("start_date", ""),
-            "Contract End Date": c.get("end_date", ""),
-            "Contract Status": c.get("status", "pending").capitalize().replace("_", " "),
+            "Start Date": c.get("start_date", ""),
+            "End Date": c.get("end_date", ""),
+            "Status": status_map.get(c.get("status", ""), "Pending"),
             "Contract Value": c.get("annual_volume_target", 0),
+            "Notes": c.get("notes", ""),
         }
         fields = {k: v for k, v in fields.items() if v}
         to_create.append(fields)
