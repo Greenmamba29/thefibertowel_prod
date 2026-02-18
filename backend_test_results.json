@@ -1,9 +1,15 @@
 {
-  "timestamp": "2026-02-18T02:38:08.161903",
+  "timestamp": "2026-02-18T03:45:19.145822",
   "backend_url": "https://b2b-microfiber-hub.preview.emergentagent.com",
-  "tests_run": 16,
-  "tests_passed": 16,
-  "tests_failed": 0,
-  "success_rate": "100.0%",
-  "failed_tests": []
+  "tests_run": 22,
+  "tests_passed": 21,
+  "tests_failed": 1,
+  "success_rate": "95.5%",
+  "failed_tests": [
+    {
+      "name": "User Registration",
+      "details": "Status: 400, Data: {'detail': 'Email already registered'}",
+      "response_data": null
+    }
+  ]
 }
