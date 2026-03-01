@@ -79,8 +79,88 @@ def _update_records(table_name, updates):
     return updated
 
 
+CATEGORY_MAP = {
+    "microfiber": "Microfiber Towels",
+    "bamboo": "Bamboo Towels",
+    "cotton": "Cotton Towels",
+}
+
+
+def _map_product_to_airtable(product: dict) -> dict:
+    """Map a MongoDB product document to Airtable field schema.
+
+    Airtable Products table schema:
+        Product Name    - Single line text
+        SKU             - Single line text (unique key)
+        Description     - Long text
+        Category        - Single select: Microfiber Towels | Bamboo Towels | Cotton Towels
+        Status          - Single select: Active | Inactive
+        Base Landed Cost - Currency (USD)
+        Sample Price    - Currency (first tier price)
+        Bulk Price      - Currency (last/lowest tier price)
+        MOQ             - Number (minimum order quantity)
+        Lead Time Days  - Number
+        GSM             - Number (grams per square meter)
+        Size            - Single line text (e.g. "16x16")
+        Material        - Single line text
+        Weave Type      - Single line text
+        Colors          - Long text (comma-separated)
+        Wash Cycles     - Single line text
+        Dry Time        - Single line text (if applicable)
+        Certifications  - Long text (comma-separated, if applicable)
+        Industry Tags   - Long text (comma-separated)
+        Tier Pricing    - Long text (JSON-formatted tier breakdown)
+    """
+    specs = product.get("specifications", {})
+    tiers = product.get("tier_pricing", [])
+    sorted_tiers = sorted(tiers, key=lambda t: t["min_quantity"]) if tiers else []
+
+    sample_price = sorted_tiers[0]["price"] if sorted_tiers else 0
+    bulk_price = sorted_tiers[-1]["price"] if sorted_tiers else 0
+
+    tier_summary = " | ".join(
+        f"{t.get('label', str(t['min_quantity']) + '+')}: ${t['price']:.2f}"
+        for t in sorted_tiers
+    )
+
+    colors = specs.get("colors", [])
+    certs = specs.get("certifications", [])
+    tags = product.get("industry_tags", [])
+
+    fields = {
+        "Product Name": product["title"],
+        "SKU": product["sku"],
+        "Description": product.get("description", ""),
+        "Category": CATEGORY_MAP.get(product.get("category", ""), "Microfiber Towels"),
+        "Status": "Active" if product.get("status") == "active" else "Inactive",
+        "Base Landed Cost": product.get("base_landed_cost", 0),
+        "Sample Price": sample_price,
+        "Bulk Price": bulk_price,
+        "MOQ": product.get("moq", 0),
+        "Lead Time Days": product.get("lead_time_days", 0),
+        "GSM": specs.get("gsm", 0),
+        "Size": specs.get("size_inches", ""),
+        "Material": specs.get("material", ""),
+        "Weave Type": specs.get("weave_type", ""),
+        "Colors": ", ".join(colors) if colors else "",
+        "Wash Cycles": specs.get("wash_cycles", ""),
+        "Industry Tags": ", ".join(tags) if tags else "",
+        "Tier Pricing": tier_summary,
+    }
+
+    # Optional fields — only include when present
+    dry_time = specs.get("dry_time")
+    if dry_time:
+        fields["Dry Time"] = dry_time
+
+    if certs:
+        fields["Certifications"] = ", ".join(certs)
+
+    return fields
+
+
 async def sync_products_to_airtable(db):
-    """Push MongoDB products to Airtable Products table."""
+    """Push MongoDB products to Airtable Products table with full field mapping."""
     existing = _get_records("Products")
     existing_skus = {r["fields"].get("SKU"): r["id"] for r in existing if r.get("fields", {}).get("SKU")}
 
@@ -89,16 +169,7 @@ async def sync_products_to_airtable(db):
     to_update = []
 
     for p in products:
-        cat_map = {"microfiber": "Microfiber Towels", "bamboo": "Cloths", "cotton": "Cloths"}
-        fields = {
-            "Product Name": p["title"],
-            "SKU": p["sku"],
-            "Description": p.get("description", ""),
-            "Base Price": p.get("tier_pricing", [{}])[1].get("price", 0) if len(p.get("tier_pricing", [])) > 1 else 0,
-            "Available Inventory": 10000,
-            "Status": "Active",
-            "Category": cat_map.get(p.get("category", "microfiber"), "Microfiber Towels"),
-        }
+        fields = _map_product_to_airtable(p)
 
         if p["sku"] in existing_skus:
             to_update.append({"id": existing_skus[p["sku"]], "fields": fields})
