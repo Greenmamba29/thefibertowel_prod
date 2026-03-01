@@ -60,7 +60,8 @@ export default function Dashboard() {
   const handleSync = async () => {
     setSyncing(true);
     try {
-      const res = await fetch(`${API_BASE}/api/admin/sync`, { method: 'POST' });
+      const token = localStorage.getItem('ft_token');
+      const res = await fetch(`${API_BASE}/api/admin/sync`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
       const data = await res.json();
       if (data.success) {
         toast.success('Airtable sync complete');

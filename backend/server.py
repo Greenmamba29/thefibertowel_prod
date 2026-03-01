@@ -1172,6 +1172,7 @@ async def update_contract(contract_id: str, request: Request, customer: dict = D
 async def get_supply_risk(customer: dict = Depends(require_auth)):
     """Get supply chain risk assessment for customer."""
     risk = await calculate_supply_risk(db, customer["id"])
+    return risk
 
 # ─── ADMIN DASHBOARD ───────────────────────────────────────────────────────────
 
@@ -1278,8 +1279,6 @@ async def approve_contract(contract_id: str, admin: dict = Depends(require_admin
     )
     
     return {"success": True, "message": "Contract approved and customer upgraded"}
-
-    return risk
 
 @api_router.get("/intelligence/supply-risk/global")
 async def get_global_supply_risk():

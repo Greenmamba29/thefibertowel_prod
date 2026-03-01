@@ -78,6 +78,36 @@ export const syncApi = {
 export const invoiceApi = {
   list: () => api.get('/invoices'),
   get: (id) => api.get(`/invoices/${id}`),
+  downloadPdf: (id) => api.get(`/invoices/${id}/pdf`, { responseType: 'blob' }),
+};
+
+// Contracts
+export const contractApi = {
+  list: () => api.get('/contracts'),
+  get: (id) => api.get(`/contracts/${id}`),
+  create: (data) => api.post('/contracts', data),
+  update: (id, data) => api.patch(`/contracts/${id}`, data),
+};
+
+// Net-30
+export const net30Api = {
+  request: (data) => api.post('/net30/request', data),
+};
+
+// Admin
+export const adminApi = {
+  analytics: () => api.get('/admin/analytics'),
+  customers: () => api.get('/admin/customers'),
+  updateCustomer: (id, data) => api.patch(`/admin/customers/${id}`, data),
+  pendingContracts: () => api.get('/admin/contracts/pending'),
+  approveContract: (id) => api.post(`/admin/contracts/${id}/approve`),
+  seed: () => api.post('/admin/seed'),
+};
+
+// Supply Risk
+export const supplyRiskApi = {
+  customer: () => api.get('/intelligence/supply-risk'),
+  global: () => api.get('/intelligence/supply-risk/global'),
 };
 
 export default api;

@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { Shield, TrendingUp, AlertTriangle } from 'lucide-react';
-import { toast } from 'sonner';
 
 const API_BASE = process.env.REACT_APP_BACKEND_URL;
 
@@ -36,7 +35,22 @@ export default function SupplyRiskWidget() {
     );
   }
 
-  if (!riskData) return null;
+  if (!riskData || !riskData.supply_chain_health) return null;
+
+  const health = riskData.supply_chain_health;
+  // Invert health score to risk score (health 85 = risk 15)
+  const riskScore = Math.max(0, 100 - (health.score || 0));
+  const atRiskCount = health.at_risk_suppliers || 0;
+
+  // Derive volatility from risk assessments
+  const assessments = riskData.risk_assessments || [];
+  const growingSuppliers = assessments.filter(a => a.volume_trend === 'growing').length;
+  const volatility = growingSuppliers > 1 ? 'High' : growingSuppliers === 1 ? 'Moderate' : 'Low';
+
+  // Collect all alerts as risk factors
+  const riskFactors = assessments
+    .flatMap(a => (a.alerts || []).map(alert => alert.message))
+    .slice(0, 5);
 
   const getScoreColor = (score) => {
     if (score < 30) return 'text-green-500';
@@ -62,22 +76,22 @@ export default function SupplyRiskWidget() {
             <Shield className="w-5 h-5 text-primary" />
             Supply Chain Risk
           </h3>
-          <span className={`font-mono text-xs px-2 py-1 rounded bg-black/40 border border-white/10 ${getScoreColor(riskData.risk_score)}`}>
-            {riskData.risk_score < 30 ? 'Low Risk' : riskData.risk_score < 70 ? 'Moderate Risk' : 'High Risk'}
+          <span className={`font-mono text-xs px-2 py-1 rounded bg-black/40 border border-white/10 ${getScoreColor(riskScore)}`}>
+            {riskScore < 30 ? 'Low Risk' : riskScore < 70 ? 'Moderate Risk' : 'High Risk'}
           </span>
         </div>
 
         <div className="flex items-end gap-2 mb-2">
-           <span className={`text-5xl font-mono font-bold ${getScoreColor(riskData.risk_score)}`}>
-             {riskData.risk_score}
+           <span className={`text-5xl font-mono font-bold ${getScoreColor(riskScore)}`}>
+             {riskScore}
            </span>
            <span className="text-sm text-muted-foreground mb-1">/ 100</span>
         </div>
 
         <div className="w-full h-2 bg-black/40 rounded-full overflow-hidden mb-6">
-          <div 
-            className={`h-full ${getProgressColor(riskData.risk_score)} transition-all duration-1000 ease-out`}
-            style={{ width: `${riskData.risk_score}%` }}
+          <div
+            className={`h-full ${getProgressColor(riskScore)} transition-all duration-1000 ease-out`}
+            style={{ width: `${riskScore}%` }}
           />
         </div>
 
@@ -86,21 +100,21 @@ export default function SupplyRiskWidget() {
              <span className="text-muted-foreground flex items-center gap-2">
                <TrendingUp className="w-3.5 h-3.5" /> Supplier Volatility
              </span>
-             <span className="font-mono">{riskData.supplier_volatility || 'Low'}</span>
-           </div>
-           
-           <div className="flex items-center justify-between text-sm border-b border-white/5 pb-2">
-             <span className="text-muted-foreground flex items-center gap-2">
-               <AlertTriangle className="w-3.5 h-3.5" /> Disruptions
-             </span>
-             <span className="font-mono">{riskData.active_disruptions || 0}</span>
+             <span className="font-mono">{volatility}</span>
            </div>
 
-           {riskData.risk_factors && riskData.risk_factors.length > 0 && (
+           <div className="flex items-center justify-between text-sm border-b border-white/5 pb-2">
+             <span className="text-muted-foreground flex items-center gap-2">
+               <AlertTriangle className="w-3.5 h-3.5" /> At-Risk Suppliers
+             </span>
+             <span className="font-mono">{atRiskCount}</span>
+           </div>
+
+           {riskFactors.length > 0 && (
              <div className="mt-4 pt-2">
                <p className="text-xs font-bold text-muted-foreground mb-2 uppercase tracking-wider">Risk Factors</p>
                <ul className="space-y-1">
-                 {riskData.risk_factors.map((factor, i) => (
+                 {riskFactors.map((factor, i) => (
                    <li key={i} className="text-xs text-yellow-500/80 flex items-start gap-1.5">
                      <span className="mt-0.5">•</span> {factor}
                    </li>
