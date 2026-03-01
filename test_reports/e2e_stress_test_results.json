@@ -1,0 +1,155 @@
+{
+  "timestamp": "2026-03-01T07:29:55.730834",
+  "base_url": "https://fiber-supply-hub.preview.emergentagent.com",
+  "total": 24,
+  "passed": 0,
+  "failed": 24,
+  "pass_rate": 0.0,
+  "duration_seconds": 0.2,
+  "results": [
+    {
+      "test": "API root returns 200",
+      "status": "FAIL",
+      "detail": "",
+      "section": "health"
+    },
+    {
+      "test": "Health check",
+      "status": "FAIL",
+      "detail": "endpoint unreachable",
+      "section": "health"
+    },
+    {
+      "test": "Seed products",
+      "status": "FAIL",
+      "detail": "seed may have already run",
+      "section": "seed"
+    },
+    {
+      "test": "List products",
+      "status": "FAIL",
+      "detail": "failed to fetch products",
+      "section": "products"
+    },
+    {
+      "test": "Categories endpoint",
+      "status": "FAIL",
+      "detail": "",
+      "section": "products"
+    },
+    {
+      "test": "Filter by category",
+      "status": "FAIL",
+      "detail": "",
+      "section": "products"
+    },
+    {
+      "test": "Search products",
+      "status": "FAIL",
+      "detail": "",
+      "section": "products"
+    },
+    {
+      "test": "Pagination",
+      "status": "FAIL",
+      "detail": "",
+      "section": "products"
+    },
+    {
+      "test": "Pricing tests",
+      "status": "FAIL",
+      "detail": "no SKUs available",
+      "section": "pricing"
+    },
+    {
+      "test": "Register new customer",
+      "status": "FAIL",
+      "detail": "status=N/A",
+      "section": "auth"
+    },
+    {
+      "test": "Cart tests",
+      "status": "FAIL",
+      "detail": "no products or token",
+      "section": "cart"
+    },
+    {
+      "test": "Checkout tests",
+      "status": "FAIL",
+      "detail": "no token",
+      "section": "checkout"
+    },
+    {
+      "test": "Order tests",
+      "status": "FAIL",
+      "detail": "no token",
+      "section": "orders"
+    },
+    {
+      "test": "Subscription tests",
+      "status": "FAIL",
+      "detail": "no token or products",
+      "section": "subscriptions"
+    },
+    {
+      "test": "Invoice tests",
+      "status": "FAIL",
+      "detail": "no token",
+      "section": "invoices"
+    },
+    {
+      "test": "Dashboard tests",
+      "status": "FAIL",
+      "detail": "no token",
+      "section": "dashboard"
+    },
+    {
+      "test": "Intelligence tests",
+      "status": "FAIL",
+      "detail": "no token",
+      "section": "intelligence"
+    },
+    {
+      "test": "Submit contact form",
+      "status": "FAIL",
+      "detail": "",
+      "section": "contact"
+    },
+    {
+      "test": "Contract tests",
+      "status": "FAIL",
+      "detail": "no token",
+      "section": "contracts"
+    },
+    {
+      "test": "Create admin user",
+      "status": "FAIL",
+      "detail": "",
+      "section": "admin"
+    },
+    {
+      "test": "Bulk upload tests",
+      "status": "FAIL",
+      "detail": "no token or SKUs",
+      "section": "bulk"
+    },
+    {
+      "test": "Net-30 tests",
+      "status": "FAIL",
+      "detail": "no token or orders",
+      "section": "net30"
+    },
+    {
+      "test": "Sync tests",
+      "status": "FAIL",
+      "detail": "no admin token",
+      "section": "sync"
+    },
+    {
+      "test": "20 concurrent /products requests",
+      "status": "FAIL",
+      "detail": "0/20 ok, avg=0.00s, max=0.00s",
+      "section": "stress"
+    }
+  ]
+}
