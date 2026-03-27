@@ -1,0 +1,22 @@
+User-agent: *
+Allow: /
+
+User-agent: GPTBot
+Allow: /llms.txt
+Allow: /
+Allow: /hotels
+Allow: /pricing
+Allow: /products
+
+User-agent: Claude-Web
+Allow: /llms.txt
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /llms.txt
+Allow: /
+
+User-agent: Googlebot
+Allow: /
+
+Sitemap: https://www.thefibertowel.com/sitemap.xml
