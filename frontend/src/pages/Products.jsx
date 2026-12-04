@@ -10,9 +10,10 @@ export default function Products() {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [categories, setCategories] = useState([]);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
-    productApi.categories().then(r => setCategories(r.data.categories || [])).catch(() => {});
+    productApi.categories().then(r => setCategories(Array.isArray(r?.data?.categories) ? r.data.categories : [])).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -20,9 +21,15 @@ export default function Products() {
     const params = {};
     if (search) params.search = search;
     if (category) params.category = category;
+    setLoadError(false);
     productApi.list(params)
-      .then(r => { setProducts(r.data.products); setTotal(r.data.total); })
-      .catch(() => {})
+      .then(r => {
+        const list = Array.isArray(r?.data?.products) ? r.data.products : null;
+        if (!list) throw new Error('Unexpected catalog response');
+        setProducts(list);
+        setTotal(Number(r.data.total) || list.length);
+      })
+      .catch(() => { setProducts([]); setTotal(0); setLoadError(true); })
       .finally(() => setLoading(false));
   }, [search, category]);
 
@@ -76,7 +83,11 @@ export default function Products() {
             </div>
           ) : products.length === 0 ? (
             <div className="text-center py-24">
-              <p className="text-muted-foreground">No products found matching your criteria.</p>
+              <p className="text-muted-foreground">
+                {loadError
+                  ? "We couldn't load the catalog right now. Please refresh, or contact us for a quote."
+                  : 'No products found matching your criteria.'}
+              </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
