@@ -1,15 +1,15 @@
 import '@/index.css';
 import { Suspense, lazy } from 'react';
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { AuthProvider } from '@/lib/auth';
 import { CartProvider } from '@/lib/cart';
 import { hasBackend } from '@/lib/api';
-import { USES } from '@/lib/towel';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import SeoHead from '@/components/SeoHead';
 import Home from '@/pages/Home';
+import Washing from '@/pages/Washing';
 
 // These need the shop server, so they only exist when REACT_APP_BACKEND_URL is set.
 const SHOP = [
@@ -26,7 +26,7 @@ function NotFound() {
   return (
     <main className="wrap min-h-[60vh] py-24">
       <h1 className="display text-5xl">This page doesn’t exist</h1>
-      <Link to="/" className="btn mt-8">Build a towel</Link>
+      <Link to="/" className="btn mt-8">See the towels</Link>
     </main>
   );
 }
@@ -40,7 +40,9 @@ export default function App() {
           <Navbar />
           <Suspense fallback={<div className="min-h-screen" />}>
             <Routes>
-              {Object.keys(USES).map((path) => <Route key={path} path={path} element={<Home key={path} />} />)}
+              <Route path="/" element={<Home />} />
+              <Route path="/washing" element={<Washing />} />
+              {['/auto-detailing', '/hotels', '/universities'].map((path) => <Route key={path} path={path} element={<Navigate to="/" replace />} />)}
               {hasBackend && SHOP.map(([path, Page]) => <Route key={path} path={path} element={<Page />} />)}
               <Route path="*" element={<NotFound />} />
             </Routes>

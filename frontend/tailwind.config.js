@@ -8,7 +8,7 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        heading: ['"Archivo Variable"', 'sans-serif'],
+        heading: ['"Instrument Sans Variable"', 'sans-serif'],
         body: ['"Instrument Sans Variable"', 'sans-serif'],
         mono: ['"Instrument Sans Variable"', 'sans-serif']
       },
@@ -18,7 +18,7 @@ module.exports = {
         sm: 'calc(var(--radius) - 4px)'
       },
       colors: {
-        cobalt: '#1D3FBF',
+        cobalt: '#1A44D6',
         ink: '#121A30',
         gold: '#F2B632',
         mist: '#E6EBF7', soft: '#4C5570',

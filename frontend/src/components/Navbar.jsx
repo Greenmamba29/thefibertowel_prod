@@ -5,17 +5,17 @@ import { useAuth } from '@/lib/auth';
 import { useCart } from '@/lib/cart';
 import { hasBackend } from '@/lib/api';
 
-const LINKS = [['/hotels', 'Hotels'], ['/universities', 'Gyms and campuses'], ['/auto-detailing', 'Car detailing'], ...(hasBackend ? [['/products', 'Shop']] : [])];
+const LINKS = [['/#towels', 'Towels'], ['/#count', 'How many'], ['/washing', 'Washing'], ...(hasBackend ? [['/products', 'Shop']] : [])];
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const { customer, logout } = useAuth();
   const { itemCount } = useCart();
-  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => setOpen(false), [pathname, hash]);
 
   const links = LINKS.map(([to, label]) => (
-    <Link key={to} to={to} aria-current={pathname === to ? 'page' : undefined} className="flex min-h-11 items-center font-medium hover:underline aria-[current]:underline">{label}</Link>
+    <Link key={to} to={to} onClick={() => setOpen(false)} aria-current={pathname === to ? 'page' : undefined} className="flex min-h-11 items-center font-medium hover:underline aria-[current]:underline">{label}</Link>
   ));
   const account = hasBackend && (
     <>
@@ -30,15 +30,15 @@ export default function Navbar() {
     <header className="sticky top-0 z-50 border-b border-ink/10 bg-white text-ink">
       <div className="wrap flex h-16 items-center justify-between">
         <Link to="/" className="display flex min-h-11 items-center gap-2.5 text-xl">
-          <svg viewBox="0 0 28 24" className="h-6 w-7" aria-hidden="true"><rect y="0" width="28" height="7" rx="3.5" fill="#1D3FBF" /><rect y="8.5" width="28" height="7" rx="3.5" fill="#1D3FBF" /><rect y="17" width="28" height="7" rx="3.5" fill="#1D3FBF" /><path d="M11 0h6v24h-6z" fill="#F2B632" /></svg>
+          <svg viewBox="0 0 28 24" className="h-7 w-8" aria-hidden="true"><rect y="0" width="28" height="4.2" rx="2.1" fill="#1A44D6" /><rect y="4.9" width="28" height="4.2" rx="2.1" fill="#F26A12" /><rect y="9.8" width="28" height="4.2" rx="2.1" fill="#0A7A55" /><rect y="14.7" width="28" height="4.2" rx="2.1" fill="#F5B70A" /><rect y="19.6" width="28" height="4.2" rx="2.1" fill="#474D59" /></svg>
           The Fiber Towel
         </Link>
-        <nav aria-label="Main" className="hidden items-center gap-7 text-[15px] lg:flex">{links}{account}<a href="#quote" className={`btn min-h-10 py-2 ${pathname in { '/': 1, '/hotels': 1, '/universities': 1, '/auto-detailing': 1 } ? '' : 'hidden'}`}>Get a price</a></nav>
+        <nav aria-label="Main" className="hidden items-center gap-7 text-[15px] lg:flex">{links}{account}<Link to="/#quote" className="btn min-h-10 py-2">Get a price</Link></nav>
         <button type="button" className="-mr-2 flex h-11 w-11 items-center justify-center lg:hidden" aria-expanded={open} aria-controls="menu" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(!open)}>
           {open ? <X /> : <Menu />}
         </button>
       </div>
-      {open && <nav id="menu" aria-label="Main" className="wrap grid gap-1 border-t border-ink/10 py-4 text-lg lg:hidden">{links}{account}</nav>}
+      {open && <nav id="menu" aria-label="Main" className="wrap grid gap-1 border-t border-ink/10 py-4 text-lg lg:hidden">{links}<Link to="/#quote" onClick={() => setOpen(false)} className="flex min-h-11 items-center font-medium">Get a price</Link>{account}</nav>}
     </header>
   );
 }

@@ -1,4 +1,4 @@
-@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/anybody/wdth.css';
 @import '@fontsource-variable/instrument-sans/index.css';
 @tailwind base;
 @tailwind components;
@@ -31,17 +31,18 @@
   html { scroll-behavior: smooth; }
   body { @apply bg-white font-body text-ink antialiased; }
   h1, h2, h3, h4 { @apply font-heading; }
-  :focus-visible { outline: 2px solid #1d3fbf; outline-offset: 3px; }
+  :focus-visible { outline: 2px solid #1a44d6; outline-offset: 3px; }
   .bg-cobalt :focus-visible { outline-color: #fff; }
-  .bg-cobalt form :focus-visible { outline-color: #1d3fbf; }
+  .bg-cobalt form :focus-visible { outline-color: #1a44d6; }
 }
 
 @layer components {
   .wrap { @apply mx-auto w-full max-w-7xl px-5 sm:px-8; }
-  .display { font-family: 'Archivo Variable', sans-serif; font-stretch: 118%; font-weight: 780; line-height: 1.02; letter-spacing: -0.025em; text-wrap: balance; }
-  .btn { @apply inline-flex min-h-12 items-center justify-center rounded-full bg-cobalt px-7 py-3 font-semibold text-white transition-colors hover:bg-[#15308f] disabled:cursor-not-allowed disabled:opacity-50; }
+  .display { font-family: 'Anybody Variable', sans-serif; font-stretch: 112%; font-weight: 800; line-height: 1; letter-spacing: -0.02em; text-wrap: balance; }
+  .btn { @apply inline-flex min-h-12 items-center justify-center rounded-full bg-cobalt px-7 py-3 font-semibold text-white transition-colors hover:bg-[#0c2488] disabled:cursor-not-allowed disabled:opacity-50; }
   .btn-gold { @apply inline-flex min-h-12 items-center justify-center rounded-full bg-gold px-7 py-3 font-semibold text-ink transition-colors hover:bg-white; }
   .btn-line { @apply inline-flex min-h-12 items-center justify-center rounded-full border border-ink/40 px-7 py-3 font-semibold hover:border-ink; }
+  .step { @apply flex h-12 w-12 items-center justify-center rounded-full border border-ink/30 bg-white text-2xl leading-none transition-colors hover:border-ink; }
   .label { @apply grid gap-2 text-sm font-semibold; }
   .field { @apply min-h-12 rounded-lg border border-ink/40 bg-white px-3 text-base font-normal text-ink placeholder:text-soft; }
 }

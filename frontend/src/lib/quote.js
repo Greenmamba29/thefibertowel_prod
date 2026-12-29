@@ -4,7 +4,7 @@ import { contactApi, hasBackend } from '@/lib/api';
 // Without it, Netlify collects them through the hidden "quote" form in public/index.html.
 export async function sendQuote({ name, email, company, use, notes, spec, quantity }) {
   if (hasBackend) {
-    await contactApi.submit({ name, email, company, industry: use, message: [spec, notes].filter(Boolean).join('\n\n'), volume_estimate: String(quantity) });
+    await contactApi.submit({ name, email, company: company || name, industry: 'auto_detailing', message: [use, spec, notes].filter(Boolean).join('\n\n'), volume_estimate: String(quantity) });
     return;
   }
   const res = await fetch('/', {
