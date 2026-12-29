@@ -1,5 +1,5 @@
-import { createContext, useContext, useState, useCallback } from 'react';
-import { cartApi } from '@/lib/api';
+import { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { cartApi, hasBackend } from '@/lib/api';
 
 const CartContext = createContext(null);
 
@@ -15,6 +15,8 @@ export function CartProvider({ children }) {
       // silent
     }
   }, []);
+
+  useEffect(() => { if (hasBackend) refreshCart(); }, [refreshCart]);
 
   const addToCart = useCallback(async (product, quantity) => {
     setLoading(true);

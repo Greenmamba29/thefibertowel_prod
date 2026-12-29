@@ -25,13 +25,13 @@ export default function ReorderIntelligence() {
 
   if (loading) {
     return (
-      <div className="bg-[#18181B] border border-border/40 p-8">
+      <div className="bg-white border border-border/40 p-8">
         <div className="flex items-center gap-3 mb-4">
           <Brain className="w-5 h-5 text-primary animate-pulse" />
-          <h3 className="font-heading text-sm uppercase tracking-wider">Analyzing Order Patterns...</h3>
+          <h3 className="font-heading text-sm">Analyzing Order Patterns...</h3>
         </div>
         <div className="space-y-3">
-          {[1,2,3].map(i => <div key={i} className="h-12 bg-[#27272A] animate-pulse" />)}
+          {[1,2,3].map(i => <div key={i} className="h-12 bg-mist animate-pulse" />)}
         </div>
       </div>
     );
@@ -39,10 +39,10 @@ export default function ReorderIntelligence() {
 
   if (!intel || intel.summary?.total_orders === 0) {
     return (
-      <div className="bg-[#18181B] border border-border/40 p-8" data-testid="intelligence-empty">
+      <div className="bg-white border border-border/40 p-8" data-testid="intelligence-empty">
         <div className="flex items-center gap-3 mb-4">
           <Brain className="w-5 h-5 text-primary" />
-          <h3 className="font-heading text-sm uppercase tracking-wider">Reorder Intelligence</h3>
+          <h3 className="font-heading text-sm">Reorder Intelligence</h3>
         </div>
         <p className="text-sm text-muted-foreground">Place your first order to unlock AI-powered reorder predictions, tier optimization, and savings analysis.</p>
       </div>
@@ -56,11 +56,11 @@ export default function ReorderIntelligence() {
     high: { color: 'text-orange-500', bg: 'bg-orange-500/10', border: 'border-orange-500/30', icon: AlertTriangle },
     medium: { color: 'text-yellow-500', bg: 'bg-yellow-500/10', border: 'border-yellow-500/30', icon: Zap },
     low: { color: 'text-blue-500', bg: 'bg-blue-500/10', border: 'border-blue-500/30', icon: Info },
-    info: { color: 'text-green-500', bg: 'bg-green-500/10', border: 'border-green-500/30', icon: TrendingUp },
+    info: { color: 'text-green-700', bg: 'bg-green-500/10', border: 'border-green-500/30', icon: TrendingUp },
   };
 
   const trendIcon = consumption?.trend === 'growing'
-    ? <TrendingUp className="w-4 h-4 text-green-500" />
+    ? <TrendingUp className="w-4 h-4 text-green-700" />
     : consumption?.trend === 'declining'
     ? <TrendingDown className="w-4 h-4 text-red-500" />
     : <div className="w-4 h-4 rounded-full bg-muted-foreground/30" />;
@@ -68,7 +68,7 @@ export default function ReorderIntelligence() {
   return (
     <div className="space-y-6" data-testid="reorder-intelligence">
       {/* Header */}
-      <div className="bg-[#18181B] border border-border/40 p-6">
+      <div className="bg-white border border-border/40 p-6">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-primary/10 border border-primary/20 flex items-center justify-center">
@@ -76,7 +76,7 @@ export default function ReorderIntelligence() {
             </div>
             <div>
               <h3 className="font-heading text-lg font-bold" data-testid="intel-title">Reorder Intelligence</h3>
-              <p className="font-mono text-[10px] text-muted-foreground">Multi-layer analysis • {summary.total_orders} orders analyzed</p>
+              <p className="font-mono text-xs text-muted-foreground">Multi-layer analysis • {summary.total_orders} orders analyzed</p>
             </div>
           </div>
           <button onClick={fetchIntel} className="p-2 border border-border/40 hover:border-primary/50 transition-colors" data-testid="intel-refresh">
@@ -105,9 +105,9 @@ export default function ReorderIntelligence() {
 
       {/* Recommendations */}
       {recommendations?.length > 0 && (
-        <div className="bg-[#18181B] border border-border/40 overflow-hidden" data-testid="intel-recommendations">
+        <div className="bg-white border border-border/40 overflow-hidden" data-testid="intel-recommendations">
           <div className="px-6 py-4 border-b border-border/40">
-            <h4 className="font-heading text-sm uppercase tracking-wider">Actionable Recommendations</h4>
+            <h4 className="font-heading text-sm">Actionable Recommendations</h4>
           </div>
           <div className="divide-y divide-border/10">
             {recommendations.map((rec, i) => {
@@ -119,15 +119,15 @@ export default function ReorderIntelligence() {
                 <div key={i} className="group" data-testid={`rec-${i}`}>
                   <button
                     onClick={() => setExpanded(isExpanded ? null : i)}
-                    className="w-full px-6 py-4 flex items-start gap-4 text-left hover:bg-[#27272A]/30 transition-colors"
+                    className="w-full px-6 py-4 flex items-start gap-4 text-left hover:bg-mist/30 transition-colors"
                   >
                     <div className={`w-8 h-8 ${config.bg} border ${config.border} flex items-center justify-center flex-shrink-0 mt-0.5`}>
                       <IconComp className={`w-4 h-4 ${config.color}`} />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className={`font-mono text-[10px] uppercase ${config.color}`}>{rec.priority}</span>
-                        <span className="font-mono text-[10px] text-muted-foreground">{rec.type?.replace('_', ' ')}</span>
+                        <span className={`font-mono text-xs uppercase ${config.color}`}>{rec.priority}</span>
+                        <span className="font-mono text-xs text-muted-foreground">{rec.type?.replace('_', ' ')}</span>
                       </div>
                       <p className="text-sm font-medium">{rec.title}</p>
                     </div>
@@ -153,9 +153,9 @@ export default function ReorderIntelligence() {
 
       {/* Quantity Optimization */}
       {quantity_optimization?.recommendations?.length > 0 && (
-        <div className="bg-[#18181B] border border-border/40 overflow-hidden" data-testid="intel-qty-opt">
+        <div className="bg-white border border-border/40 overflow-hidden" data-testid="intel-qty-opt">
           <div className="px-6 py-4 border-b border-border/40">
-            <h4 className="font-heading text-sm uppercase tracking-wider">Tier Upgrade Opportunities</h4>
+            <h4 className="font-heading text-sm">Tier Upgrade Opportunities</h4>
           </div>
           <div className="divide-y divide-border/10">
             {quantity_optimization.recommendations.map((opt, i) => (
@@ -180,7 +180,7 @@ export default function ReorderIntelligence() {
                   <div className="w-px h-8 bg-border/40" />
                   <div className="text-center">
                     <p className="font-mono text-xs text-muted-foreground">Save</p>
-                    <p className="font-mono text-sm font-bold text-green-500">{opt.price_reduction_pct}%</p>
+                    <p className="font-mono text-sm font-bold text-green-700">{opt.price_reduction_pct}%</p>
                   </div>
                 </div>
               </div>
@@ -191,15 +191,15 @@ export default function ReorderIntelligence() {
 
       {/* Supplier Intelligence */}
       {supplier_intelligence?.total_suppliers > 0 && (
-        <div className="bg-[#18181B] border border-border/40 overflow-hidden" data-testid="intel-suppliers">
+        <div className="bg-white border border-border/40 overflow-hidden" data-testid="intel-suppliers">
           <div className="px-6 py-4 border-b border-border/40 flex items-center justify-between">
-            <h4 className="font-heading text-sm uppercase tracking-wider">Supplier Intelligence</h4>
+            <h4 className="font-heading text-sm">Supplier Intelligence</h4>
             <span className="font-mono text-xs text-muted-foreground">Avg Score: {supplier_intelligence.avg_performance}/100</span>
           </div>
           <div className="divide-y divide-border/10">
             {supplier_intelligence.suppliers?.map((s, i) => (
               <div key={i} className="px-6 py-4 flex items-center gap-4">
-                <div className="w-10 h-10 bg-[#27272A] flex items-center justify-center flex-shrink-0">
+                <div className="w-10 h-10 bg-mist flex items-center justify-center flex-shrink-0">
                   <Truck className="w-5 h-5 text-muted-foreground" />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -217,11 +217,11 @@ export default function ReorderIntelligence() {
       )}
 
       {/* Consumption Trend */}
-      <div className="bg-[#18181B] border border-border/40 p-6" data-testid="intel-consumption">
+      <div className="bg-white border border-border/40 p-6" data-testid="intel-consumption">
         <div className="flex items-center gap-3 mb-4">
           {trendIcon}
-          <h4 className="font-heading text-sm uppercase tracking-wider">Consumption Pattern</h4>
-          <span className={`font-mono text-xs px-2 py-0.5 ${consumption?.trend === 'growing' ? 'bg-green-500/10 text-green-500' : consumption?.trend === 'declining' ? 'bg-red-500/10 text-red-500' : 'bg-muted text-muted-foreground'}`}>
+          <h4 className="font-heading text-sm">Consumption Pattern</h4>
+          <span className={`font-mono text-xs px-2 py-0.5 ${consumption?.trend === 'growing' ? 'bg-green-500/10 text-green-700' : consumption?.trend === 'declining' ? 'bg-red-500/10 text-red-500' : 'bg-muted text-muted-foreground'}`}>
             {consumption?.trend}
           </span>
         </div>
@@ -249,7 +249,7 @@ export default function ReorderIntelligence() {
               return (
                 <div key={sku} className="flex items-center gap-3">
                   <span className="font-mono text-xs text-primary w-28 flex-shrink-0">{sku}</span>
-                  <div className="flex-1 h-2 bg-[#27272A] overflow-hidden">
+                  <div className="flex-1 h-2 bg-mist overflow-hidden">
                     <div className="h-full bg-primary transition-all" style={{ width: `${pct}%` }} />
                   </div>
                   <span className="font-mono text-xs text-muted-foreground w-20 text-right">{data.total_quantity?.toLocaleString()} units</span>
@@ -266,9 +266,9 @@ export default function ReorderIntelligence() {
 function MetricCard({ label, value, sub, urgent, highlight }) {
   return (
     <div className={`border p-4 ${urgent ? 'border-red-500/30 bg-red-500/5' : highlight ? 'border-primary/30 bg-primary/5' : 'border-border/40'}`}>
-      <p className="font-mono text-[10px] text-muted-foreground uppercase">{label}</p>
+      <p className="font-mono text-xs text-muted-foreground uppercase">{label}</p>
       <p className={`font-mono text-2xl font-bold mt-1 ${urgent ? 'text-red-500' : highlight ? 'text-primary' : 'text-foreground'}`}>{value}</p>
-      {sub && <p className="font-mono text-[10px] text-muted-foreground mt-0.5">{sub}</p>}
+      {sub && <p className="font-mono text-xs text-muted-foreground mt-0.5">{sub}</p>}
     </div>
   );
 }

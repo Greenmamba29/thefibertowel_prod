@@ -8,9 +8,9 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        heading: ['Barlow Condensed', 'sans-serif'],
-        body: ['Inter', 'sans-serif'],
-        mono: ['JetBrains Mono', 'monospace'],
+        heading: ['"Archivo Variable"', 'sans-serif'],
+        body: ['"Instrument Sans Variable"', 'sans-serif'],
+        mono: ['"Instrument Sans Variable"', 'sans-serif']
       },
       borderRadius: {
         lg: 'var(--radius)',
@@ -18,6 +18,10 @@ module.exports = {
         sm: 'calc(var(--radius) - 4px)'
       },
       colors: {
+        cobalt: '#1D3FBF',
+        ink: '#121A30',
+        gold: '#F2B632',
+        mist: '#E6EBF7', soft: '#4C5570',
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
         card: {

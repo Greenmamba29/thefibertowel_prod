@@ -29,7 +29,7 @@ export default function SupplyRiskWidget() {
 
   if (loading) {
     return (
-      <div className="bg-[#18181B] border border-border/40 p-6 animate-pulse">
+      <div className="bg-white border border-border/40 p-6 animate-pulse">
         <div className="h-6 w-1/3 bg-gray-700/50 mb-4 rounded"></div>
         <div className="h-24 w-full bg-gray-700/50 rounded"></div>
       </div>
@@ -39,7 +39,7 @@ export default function SupplyRiskWidget() {
   if (!riskData) return null;
 
   const getScoreColor = (score) => {
-    if (score < 30) return 'text-green-500';
+    if (score < 30) return 'text-green-700';
     if (score < 70) return 'text-yellow-500';
     return 'text-red-500';
   };
@@ -51,7 +51,7 @@ export default function SupplyRiskWidget() {
   };
 
   return (
-    <div className="bg-[#18181B] border border-border/40 p-6 relative overflow-hidden group">
+    <div className="bg-white border border-border/40 p-6 relative overflow-hidden group">
       <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
         <Shield className="w-24 h-24 text-primary" />
       </div>
@@ -98,7 +98,7 @@ export default function SupplyRiskWidget() {
 
            {riskData.risk_factors && riskData.risk_factors.length > 0 && (
              <div className="mt-4 pt-2">
-               <p className="text-xs font-bold text-muted-foreground mb-2 uppercase tracking-wider">Risk Factors</p>
+               <p className="text-xs font-bold text-muted-foreground mb-2">Risk Factors</p>
                <ul className="space-y-1">
                  {riskData.risk_factors.map((factor, i) => (
                    <li key={i} className="text-xs text-yellow-500/80 flex items-start gap-1.5">

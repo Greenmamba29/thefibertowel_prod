@@ -29,7 +29,7 @@ export default function InvoiceView({ invoice }) {
   };
 
   return (
-    <div className="bg-[#18181B] border border-border/40 p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+    <div className="bg-white border border-border/40 p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
       <div>
         <div className="flex items-center gap-3 mb-1">
           <FileText className="w-5 h-5 text-primary" />
@@ -38,14 +38,14 @@ export default function InvoiceView({ invoice }) {
         <p className="text-sm text-muted-foreground font-mono">
           {new Date(invoice.created_at).toLocaleDateString()} • ${invoice.total.toFixed(2)}
         </p>
-        <span className={`inline-block mt-2 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded ${invoice.status === 'paid' ? 'bg-green-500/10 text-green-500' : 'bg-yellow-500/10 text-yellow-500'}`}>
+        <span className={`inline-block mt-2 px-2 py-0.5 text-xs font-bold rounded ${invoice.status === 'paid' ? 'bg-green-500/10 text-green-700' : 'bg-yellow-500/10 text-yellow-500'}`}>
           {invoice.status.replace('_', ' ')}
         </span>
       </div>
       
       <button 
         onClick={handleDownload}
-        className="flex items-center gap-2 border border-border/40 hover:border-primary/50 text-foreground px-4 py-2 text-sm font-bold uppercase tracking-wide transition-colors hover:bg-primary/5 whitespace-nowrap"
+        className="flex items-center gap-2 border border-border/40 hover:border-primary/50 text-foreground px-4 py-2 text-sm font-bold transition-colors hover:bg-primary/5 whitespace-nowrap"
       >
         <Download className="w-4 h-4" /> Download PDF
       </button>

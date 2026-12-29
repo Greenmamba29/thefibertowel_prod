@@ -84,7 +84,7 @@ export default function Dashboard() {
   ];
 
   return (
-    <main className="pt-20 min-h-screen" data-testid="dashboard-page">
+    <main className="min-h-screen" data-testid="dashboard-page">
       {/* Header */}
       <div className="border-b border-border/40 px-6">
         <div className="max-w-7xl mx-auto py-8 flex items-center justify-between">
@@ -94,7 +94,7 @@ export default function Dashboard() {
           </div>
           <div className="flex items-center gap-3">
             {syncStatus?.last_sync && (
-              <span className="font-mono text-[10px] text-muted-foreground hidden md:block">
+              <span className="font-mono text-xs text-muted-foreground hidden md:block">
                 Last sync: {new Date(syncStatus.last_sync.created_at).toLocaleString()}
               </span>
             )}
@@ -118,7 +118,7 @@ export default function Dashboard() {
             <button
               key={t.key}
               onClick={() => setTab(t.key)}
-              className={`py-3 px-5 text-sm font-mono uppercase tracking-wider border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${tab === t.key ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+              className={`py-3 px-5 text-sm font-mono border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${tab === t.key ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
               data-testid={`tab-${t.key}`}
             >
               <t.icon className="w-3.5 h-3.5" />
@@ -146,11 +146,11 @@ export default function Dashboard() {
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4" data-testid="stats-grid">
               {[
                 { icon: Package, label: 'Total Orders', value: stats?.total_orders || 0, color: 'text-primary' },
-                { icon: Repeat, label: 'Active Subscriptions', value: stats?.active_subscriptions || 0, color: 'text-green-500' },
+                { icon: Repeat, label: 'Active Subscriptions', value: stats?.active_subscriptions || 0, color: 'text-green-700' },
                 { icon: DollarSign, label: 'Total Spent', value: `$${(stats?.total_spent || 0).toFixed(2)}`, color: 'text-primary' },
                 { icon: TrendingUp, label: 'Account Tier', value: (stats?.tier || 'standard').toUpperCase(), color: 'text-yellow-500' },
               ].map((s, i) => (
-                <div key={i} className="bg-[#18181B] border border-border/40 p-6" data-testid={`stat-${i}`}>
+                <div key={i} className="bg-white border border-border/40 p-6" data-testid={`stat-${i}`}>
                   <s.icon className={`w-5 h-5 ${s.color} mb-3`} strokeWidth={1.5} />
                   <p className="font-mono text-xs text-muted-foreground">{s.label}</p>
                   <p className={`font-mono text-2xl font-bold mt-1 ${s.color}`}>{s.value}</p>
@@ -159,7 +159,7 @@ export default function Dashboard() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Link to="/products" className="bg-[#18181B] border border-border/40 hover:border-primary/40 p-6 flex items-center justify-between group transition-all" data-testid="quick-new-order">
+              <Link to="/products" className="bg-white border border-border/40 hover:border-primary/40 p-6 flex items-center justify-between group transition-all" data-testid="quick-new-order">
                 <div>
                   <h3 className="font-heading text-lg font-bold group-hover:text-primary transition-colors">Place New Order</h3>
                   <p className="text-sm text-muted-foreground">Browse catalog with tier pricing</p>
@@ -168,7 +168,7 @@ export default function Dashboard() {
               </Link>
               <button 
                 onClick={() => setTab('enterprise')}
-                className="bg-[#18181B] border border-border/40 hover:border-primary/40 p-6 flex items-center justify-between group transition-all text-left w-full" 
+                className="bg-white border border-border/40 hover:border-primary/40 p-6 flex items-center justify-between group transition-all text-left w-full" 
                 data-testid="quick-enterprise"
               >
                 <div>
@@ -181,8 +181,8 @@ export default function Dashboard() {
 
             {/* Sync Status */}
             {syncStatus && (
-              <div className="bg-[#18181B] border border-border/40 p-6" data-testid="sync-status">
-                <h3 className="font-heading text-sm uppercase tracking-wider mb-4">Airtable Integration</h3>
+              <div className="bg-white border border-border/40 p-6" data-testid="sync-status">
+                <h3 className="font-heading text-sm mb-4">Airtable Integration</h3>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                   <div>
                     <p className="font-mono text-xs text-muted-foreground">Suppliers Synced</p>
@@ -210,21 +210,21 @@ export default function Dashboard() {
             <div className="mb-6 flex justify-end">
                <button 
                  onClick={() => setTab('enterprise')}
-                 className="flex items-center gap-2 bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 px-4 py-2 text-sm font-bold uppercase tracking-wide transition-colors"
+                 className="flex items-center gap-2 bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 px-4 py-2 text-sm font-bold transition-colors"
                >
                  <Upload className="w-4 h-4" /> Bulk Upload CSV
                </button>
             </div>
 
             {orders.length === 0 ? (
-              <div className="bg-[#18181B] border border-border/40 p-12 text-center">
+              <div className="bg-white border border-border/40 p-12 text-center">
                 <p className="text-muted-foreground mb-4">No orders yet</p>
                 <Link to="/products" className="text-primary font-mono text-sm hover:underline">Place your first order</Link>
               </div>
             ) : (
               <div className="space-y-4">
                 {orders.map(order => (
-                  <div key={order.id} className="bg-[#18181B] border border-border/40 p-6" data-testid={`order-${order.id.slice(0,8)}`}>
+                  <div key={order.id} className="bg-white border border-border/40 p-6" data-testid={`order-${order.id.slice(0,8)}`}>
                     <div className="flex items-center justify-between mb-4">
                       <div>
                         <p className="font-mono text-sm font-bold">Order #{order.id.slice(0, 8)}</p>
@@ -232,7 +232,7 @@ export default function Dashboard() {
                       </div>
                       <div className="text-right">
                         <p className="font-mono text-lg font-bold text-primary">${order.total?.toFixed(2)}</p>
-                        <span className={`font-mono text-xs px-2 py-0.5 ${order.status === 'confirmed' ? 'bg-green-500/10 text-green-500' : 'bg-yellow-500/10 text-yellow-500'}`}>
+                        <span className={`font-mono text-xs px-2 py-0.5 ${order.status === 'confirmed' ? 'bg-green-500/10 text-green-700' : 'bg-yellow-500/10 text-yellow-500'}`}>
                           {order.status}
                         </span>
                       </div>
@@ -258,14 +258,14 @@ export default function Dashboard() {
         {tab === 'subscriptions' && (
           <div data-testid="subscriptions-list">
             {subs.length === 0 ? (
-              <div className="bg-[#18181B] border border-border/40 p-12 text-center">
+              <div className="bg-white border border-border/40 p-12 text-center">
                 <p className="text-muted-foreground mb-4">No active subscriptions</p>
                 <Link to="/products" className="text-primary font-mono text-sm hover:underline">Set up auto-reorder</Link>
               </div>
             ) : (
               <div className="space-y-4">
                 {subs.map(sub => (
-                  <div key={sub.id} className="bg-[#18181B] border border-border/40 p-6" data-testid={`sub-${sub.id.slice(0,8)}`}>
+                  <div key={sub.id} className="bg-white border border-border/40 p-6" data-testid={`sub-${sub.id.slice(0,8)}`}>
                     <div className="flex items-center justify-between mb-4">
                       <div>
                         <div className="flex items-center gap-2">
@@ -276,7 +276,7 @@ export default function Dashboard() {
                       </div>
                       <div className="flex items-center gap-3">
                         <p className="font-mono text-lg font-bold text-primary">${sub.total_per_cycle?.toFixed(2)}/cycle</p>
-                        <span className={`font-mono text-xs px-2 py-0.5 ${sub.status === 'active' ? 'bg-green-500/10 text-green-500' : 'bg-yellow-500/10 text-yellow-500'}`}>
+                        <span className={`font-mono text-xs px-2 py-0.5 ${sub.status === 'active' ? 'bg-green-500/10 text-green-700' : 'bg-yellow-500/10 text-yellow-500'}`}>
                           {sub.status}
                         </span>
                       </div>
@@ -303,7 +303,7 @@ export default function Dashboard() {
         {tab === 'invoices' && (
           <div data-testid="invoices-list">
             {invoices.length === 0 ? (
-              <div className="bg-[#18181B] border border-border/40 p-12 text-center">
+              <div className="bg-white border border-border/40 p-12 text-center">
                 <p className="text-muted-foreground mb-4">No invoices yet</p>
                 <p className="text-xs text-muted-foreground">Invoices are automatically generated for each completed order.</p>
               </div>

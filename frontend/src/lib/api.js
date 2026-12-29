@@ -1,13 +1,25 @@
 import axios from 'axios';
 
 const API_BASE = process.env.REACT_APP_BACKEND_URL;
+export const hasBackend = Boolean(API_BASE);
 const API = `${API_BASE}/api`;
 
 const api = axios.create({ baseURL: API });
 
+// Keeps each guest's cart separate.
+function sessionId() {
+  let id = localStorage.getItem('ft_session');
+  if (!id) {
+    id = crypto.randomUUID();
+    localStorage.setItem('ft_session', id);
+  }
+  return id;
+}
+
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('ft_token');
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  config.headers['X-Session-Id'] = sessionId();
   return config;
 });
 

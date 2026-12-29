@@ -71,18 +71,18 @@ export default function AdminDashboard() {
 
   if (loading || !stats) {
     return (
-      <div className="min-h-screen bg-[#0F0F0F] flex items-center justify-center text-white">
+      <div className="min-h-screen bg-mist flex items-center justify-center text-white">
         <Activity className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#0F0F0F] text-white pt-24 px-8 pb-12">
+    <div className="min-h-screen bg-mist text-white pt-24 px-8 pb-12">
       <div className="max-w-7xl mx-auto">
         <div className="flex justify-between items-center mb-12">
           <h1 className="font-heading text-4xl font-bold">Admin Dashboard</h1>
-          <span className="bg-primary/20 text-primary px-3 py-1 rounded text-xs font-mono uppercase tracking-wider">
+          <span className="bg-primary/20 text-primary px-3 py-1 rounded text-xs font-mono">
             Full Access Mode
           </span>
         </div>
@@ -90,12 +90,12 @@ export default function AdminDashboard() {
         {/* 1. KEY METRICS */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-12">
           {[
-            { label: 'Total Revenue', value: `$${stats.total_revenue.toLocaleString()}`, icon: DollarSign, color: 'text-green-500' },
+            { label: 'Total Revenue', value: `$${stats.total_revenue.toLocaleString()}`, icon: DollarSign, color: 'text-green-700' },
             { label: 'Monthly Recurring', value: `$${stats.mrr.toLocaleString()}`, icon: RefreshCw, color: 'text-blue-500' },
             { label: 'Active Customers', value: stats.total_customers, icon: Users, color: 'text-yellow-500' },
             { label: 'Pending Contracts', value: contracts.length, icon: Shield, color: 'text-red-500' },
           ].map((metric, i) => (
-            <div key={i} className="bg-[#18181B] border border-white/10 p-6 rounded-lg">
+            <div key={i} className="bg-white border border-white/10 p-6 rounded-lg">
               <div className="flex items-center justify-between mb-4">
                 <metric.icon className={`w-6 h-6 ${metric.color}`} />
                 <TrendingUp className="w-4 h-4 text-gray-500" />
@@ -108,7 +108,7 @@ export default function AdminDashboard() {
 
         {/* 2. CHARTS */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
-          <div className="bg-[#18181B] border border-white/10 p-6 rounded-lg">
+          <div className="bg-white border border-white/10 p-6 rounded-lg">
             <h3 className="font-heading text-xl font-bold mb-6">Revenue Trend (30 Days)</h3>
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -123,7 +123,7 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          <div className="bg-[#18181B] border border-white/10 p-6 rounded-lg">
+          <div className="bg-white border border-white/10 p-6 rounded-lg">
             <h3 className="font-heading text-xl font-bold mb-6">Order Volume</h3>
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -143,7 +143,7 @@ export default function AdminDashboard() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           
           {/* Pending Contracts */}
-          <div className="lg:col-span-2 bg-[#18181B] border border-white/10 rounded-lg overflow-hidden">
+          <div className="lg:col-span-2 bg-white border border-white/10 rounded-lg overflow-hidden">
             <div className="p-6 border-b border-white/10 flex justify-between items-center">
               <h3 className="font-heading text-xl font-bold">Pending Contracts</h3>
               <span className="bg-red-500/10 text-red-500 text-xs px-2 py-1 rounded font-mono">{contracts.length} Pending</span>
@@ -163,7 +163,7 @@ export default function AdminDashboard() {
                     </div>
                     <button 
                       onClick={() => handleApproveContract(contract.id)}
-                      className="bg-green-600 hover:bg-green-500 text-white px-4 py-2 text-xs font-bold uppercase tracking-wide rounded transition-colors"
+                      className="bg-green-600 hover:bg-green-500 text-white px-4 py-2 text-xs font-bold rounded transition-colors"
                     >
                       Approve & Upgrade
                     </button>
@@ -174,7 +174,7 @@ export default function AdminDashboard() {
           </div>
 
           {/* User Management (Simplified) */}
-          <div className="bg-[#18181B] border border-white/10 rounded-lg overflow-hidden flex flex-col">
+          <div className="bg-white border border-white/10 rounded-lg overflow-hidden flex flex-col">
             <div className="p-6 border-b border-white/10">
               <h3 className="font-heading text-xl font-bold">Active Customers</h3>
             </div>
@@ -186,7 +186,7 @@ export default function AdminDashboard() {
                       <p className="font-bold text-sm text-white">{user.company_name || 'Individual Buyer'}</p>
                       <p className="text-xs text-gray-500">{user.email}</p>
                     </div>
-                    <span className={`text-[10px] px-2 py-0.5 rounded font-mono uppercase ${user.tier === 'enterprise' ? 'bg-purple-500/20 text-purple-400' : 'bg-gray-700 text-gray-300'}`}>
+                    <span className={`text-xs px-2 py-0.5 rounded font-mono uppercase ${user.tier === 'enterprise' ? 'bg-purple-500/20 text-purple-400' : 'bg-gray-700 text-gray-300'}`}>
                       {user.tier}
                     </span>
                   </div>
@@ -194,7 +194,7 @@ export default function AdminDashboard() {
               ))}
             </div>
              <div className="p-4 bg-white/5 text-center">
-                <button className="text-xs text-primary hover:underline uppercase tracking-wide font-bold">View All Customers</button>
+                <button className="text-xs text-primary hover:underline font-bold">View All Customers</button>
              </div>
           </div>
 

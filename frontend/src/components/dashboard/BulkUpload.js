@@ -79,7 +79,7 @@ export default function BulkUpload({ onUploadComplete }) {
   };
 
   return (
-    <div className="bg-[#18181B] border border-border/40 p-6">
+    <div className="bg-white border border-border/40 p-6">
       <h3 className="font-heading text-xl font-bold mb-4">Bulk Order Upload</h3>
       <p className="text-sm text-muted-foreground mb-6">
         Upload a CSV file with columns <code className="bg-black/30 px-1 rounded">sku</code> and <code className="bg-black/30 px-1 rounded">quantity</code>.
@@ -126,7 +126,7 @@ export default function BulkUpload({ onUploadComplete }) {
               <button 
                 onClick={handleUpload}
                 disabled={uploading}
-                className="bg-primary hover:bg-primary/90 text-white font-bold uppercase tracking-wide px-6 py-2 text-sm transition-colors disabled:opacity-50 flex items-center gap-2 mx-auto"
+                className="bg-primary hover:bg-primary/90 text-white font-bold px-6 py-2 text-sm transition-colors disabled:opacity-50 flex items-center gap-2 mx-auto"
               >
                 {uploading && <Loader2 className="w-4 h-4 animate-spin" />}
                 {uploading ? 'Processing...' : 'Process Order'}
@@ -138,12 +138,12 @@ export default function BulkUpload({ onUploadComplete }) {
         <div className={`p-6 border rounded-lg ${uploadResult.success ? 'bg-green-500/5 border-green-500/20' : 'bg-red-500/5 border-red-500/20'}`}>
           <div className="flex items-start gap-4">
             {uploadResult.success ? (
-              <Check className="w-6 h-6 text-green-500 flex-shrink-0" />
+              <Check className="w-6 h-6 text-green-700 flex-shrink-0" />
             ) : (
               <AlertCircle className="w-6 h-6 text-red-500 flex-shrink-0" />
             )}
             <div>
-              <h4 className={`font-bold mb-2 ${uploadResult.success ? 'text-green-500' : 'text-red-500'}`}>
+              <h4 className={`font-bold mb-2 ${uploadResult.success ? 'text-green-700' : 'text-red-500'}`}>
                 {uploadResult.success ? 'Upload Successful' : 'Upload Failed'}
               </h4>
               
@@ -170,7 +170,7 @@ export default function BulkUpload({ onUploadComplete }) {
               
               <button 
                 onClick={() => { setFile(null); setUploadResult(null); }}
-                className="mt-6 text-xs uppercase tracking-wider font-bold text-muted-foreground hover:text-foreground underline"
+                className="mt-6 text-xs font-bold text-muted-foreground hover:text-foreground underline"
               >
                 Upload Another File
               </button>
