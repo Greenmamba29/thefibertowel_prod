@@ -21,6 +21,7 @@ from invoice_pdf import generate_invoice_pdf
 from fastapi.responses import Response
 import csv
 import io
+import re
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -32,7 +33,7 @@ db = client[os.environ['DB_NAME']]
 app = FastAPI(title="TheFiberTowel B2B API")
 api_router = APIRouter(prefix="/api")
 
-JWT_SECRET = os.environ.get('JWT_SECRET', 'fibertile_default_secret')
+JWT_SECRET = os.environ['JWT_SECRET']  # no fallback: a known secret lets anyone sign in as anyone
 JWT_ALGO = "HS256"
 STRIPE_API_KEY = os.environ.get('STRIPE_API_KEY')
 
@@ -46,7 +47,6 @@ class CustomerCreate(BaseModel):
     password: str
     company_name: str
     industry: str = "general"
-    role: str = "buyer"
 
 class CustomerLogin(BaseModel):
     email: str
@@ -119,6 +119,24 @@ async def get_current_customer(request: Request) -> Optional[dict]:
     except Exception:
         return None
 
+async def cart_owner(request: Request) -> str:
+    """Signed-in customers use their id. Guests need their own session id, so carts are never shared."""
+    customer = await get_current_customer(request)
+    if customer:
+        return customer["id"]
+    session_id = request.headers.get("X-Session-Id", "")
+    if len(session_id) < 16:
+        raise HTTPException(400, "Missing session id")
+    return f"guest:{session_id}"
+
+def public_product(product: dict) -> dict:
+    """What a buyer may see: never our cost or margin."""
+    hidden = {k: v for k, v in product.items() if k not in ("base_landed_cost", "_id")}
+    hidden["tier_pricing"] = [
+        {k: v for k, v in t.items() if k != "margin_pct"} for t in product.get("tier_pricing", [])
+    ]
+    return hidden
+
 async def require_auth(request: Request) -> dict:
     customer = await get_current_customer(request)
     if not customer:
@@ -150,7 +168,6 @@ def calculate_tier_price(tier_pricing: list, quantity: int) -> dict:
         "unit_price": applicable_tier["price"],
         "total": round(applicable_tier["price"] * quantity, 2),
         "tier_name": applicable_tier.get("label", f"{applicable_tier['min_quantity']}+"),
-        "margin_pct": applicable_tier.get("margin_pct", 0),
         "savings_pct": savings
     }
 
@@ -168,7 +185,7 @@ async def register(data: CustomerCreate):
         "password_hash": hash_password(data.password),
         "company_name": data.company_name,
         "industry": data.industry,
-        "role": data.role,
+        "role": "buyer",  # admins are only made by backend/create_admin.py or another admin
         "tier": "standard",
         "net_30_enabled": False,
         "credit_limit": 0,
@@ -234,8 +251,9 @@ async def list_products(
         query["category"] = category
     if industry:
         query["industry_tags"] = {"$in": [industry]}
+    search = re.escape(search) if search else None
     if material:
-        query["specifications.material"] = {"$regex": material, "$options": "i"}
+        query["specifications.material"] = {"$regex": re.escape(material), "$options": "i"}
     if search:
         query["$or"] = [
             {"title": {"$regex": search, "$options": "i"}},
@@ -247,7 +265,7 @@ async def list_products(
     total = await db.products.count_documents(query)
     products = await db.products.find(query, {"_id": 0}).skip(skip).limit(limit).to_list(limit)
     
-    return {"products": products, "total": total, "page": page, "pages": (total + limit - 1) // limit}
+    return {"products": [public_product(p) for p in products], "total": total, "page": page, "pages": (total + limit - 1) // limit}
 
 @api_router.get("/products/{product_id}")
 async def get_product(product_id: str):
@@ -256,7 +274,7 @@ async def get_product(product_id: str):
         product = await db.products.find_one({"handle": product_id}, {"_id": 0})
     if not product:
         raise HTTPException(404, "Product not found")
-    return product
+    return public_product(product)
 
 @api_router.get("/b2b/pricing")
 async def get_b2b_pricing(sku: str, quantity: int = 100):
@@ -270,7 +288,7 @@ async def get_b2b_pricing(sku: str, quantity: int = 100):
         "sku": sku,
         "quantity": quantity,
         "pricing": pricing,
-        "all_tiers": product.get("tier_pricing", [])
+        "all_tiers": public_product(product)["tier_pricing"]
     }
 
 @api_router.get("/products/categories/list")
@@ -284,12 +302,13 @@ async def list_categories():
 
 @api_router.post("/cart")
 async def update_cart(data: CartUpdate, request: Request):
-    customer = await get_current_customer(request)
-    customer_id = customer["id"] if customer else request.headers.get("X-Session-Id", str(uuid.uuid4()))
+    customer_id = await cart_owner(request)
     
     cart_items = []
     subtotal = 0.0
     for item in data.items:
+        if item.quantity < 1:
+            continue
         product = await db.products.find_one({"id": item.product_id}, {"_id": 0})
         if not product:
             continue
@@ -323,8 +342,7 @@ async def update_cart(data: CartUpdate, request: Request):
 
 @api_router.get("/cart")
 async def get_cart(request: Request):
-    customer = await get_current_customer(request)
-    customer_id = customer["id"] if customer else request.headers.get("X-Session-Id", "anonymous")
+    customer_id = await cart_owner(request)
     cart = await db.carts.find_one({"customer_id": customer_id}, {"_id": 0})
     if not cart:
         return {"id": None, "items": [], "subtotal": 0, "customer_id": customer_id}
@@ -334,8 +352,7 @@ async def get_cart(request: Request):
 
 @api_router.post("/checkout/session")
 async def create_checkout(data: CheckoutRequest, request: Request):
-    customer = await get_current_customer(request)
-    customer_id = customer["id"] if customer else request.headers.get("X-Session-Id", "anonymous")
+    customer_id = await cart_owner(request)
     
     cart = await db.carts.find_one({"customer_id": customer_id}, {"_id": 0})
     if not cart or not cart.get("items"):
@@ -384,6 +401,37 @@ async def create_checkout(data: CheckoutRequest, request: Request):
     
     return {"url": session.url, "session_id": session.session_id}
 
+async def fulfil_paid_session(session_id: str) -> None:
+    """Create the order and invoice exactly once, whether the webhook or the browser gets here first."""
+    tx = await db.payment_transactions.find_one_and_update(
+        {"session_id": session_id, "payment_status": {"$ne": "paid"}},
+        {"$set": {"status": "completed", "payment_status": "paid"}}
+    )
+    if not tx:
+        return
+    now = datetime.now(timezone.utc).isoformat()
+    order_id = str(uuid.uuid4())
+    base = {
+        "customer_id": tx["customer_id"],
+        "items": tx.get("cart_snapshot", []),
+        "subtotal": tx["amount"],
+        "total": tx["amount"],
+        "payment_session_id": session_id,
+        "created_at": now
+    }
+    await db.orders.insert_one({**base, "id": order_id, "status": "confirmed", "payment_status": "paid"})
+    await db.invoices.insert_one({
+        **base,
+        "id": str(uuid.uuid4()),
+        "invoice_number": f"INV-{order_id[:8].upper()}",
+        "order_id": order_id,
+        "tax": 0,
+        "status": "paid",
+        "payment_method": "stripe",
+        "due_date": now
+    })
+    await db.carts.delete_one({"customer_id": tx["customer_id"]})
+
 @api_router.get("/checkout/status/{session_id}")
 async def check_payment_status(session_id: str, request: Request):
     host_url = str(request.base_url).rstrip("/")
@@ -392,49 +440,14 @@ async def check_payment_status(session_id: str, request: Request):
     
     status = await stripe_checkout.get_checkout_status(session_id)
     
-    tx = await db.payment_transactions.find_one({"session_id": session_id})
-    if tx and tx.get("payment_status") != "paid":
-        new_status = "completed" if status.payment_status == "paid" else status.status
-        new_payment_status = status.payment_status
-        
+    if status.payment_status == "paid":
+        await fulfil_paid_session(session_id)
+    else:
         await db.payment_transactions.update_one(
-            {"session_id": session_id},
-            {"$set": {"status": new_status, "payment_status": new_payment_status}}
+            {"session_id": session_id, "payment_status": {"$ne": "paid"}},
+            {"$set": {"status": status.status, "payment_status": status.payment_status}}
         )
-        
-        if status.payment_status == "paid" and tx.get("payment_status") != "paid":
-            order_id = str(uuid.uuid4())
-            order = {
-                "id": order_id,
-                "customer_id": tx["customer_id"],
-                "items": tx.get("cart_snapshot", []),
-                "subtotal": tx["amount"],
-                "total": tx["amount"],
-                "status": "confirmed",
-                "payment_status": "paid",
-                "payment_session_id": session_id,
-                "created_at": datetime.now(timezone.utc).isoformat()
-            }
-            await db.orders.insert_one(order)
-            
-            # Auto-generate invoice
-            invoice = {
-                "id": str(uuid.uuid4()),
-                "invoice_number": f"INV-{order_id[:8].upper()}",
-                "order_id": order_id,
-                "customer_id": tx["customer_id"],
-                "items": tx.get("cart_snapshot", []),
-                "subtotal": tx["amount"],
-                "tax": 0,
-                "total": tx["amount"],
-                "status": "paid",
-                "payment_method": "stripe",
-                "payment_session_id": session_id,
-                "due_date": (datetime.now(timezone.utc) + timedelta(days=30)).isoformat(),
-                "created_at": datetime.now(timezone.utc).isoformat()
-            }
-            await db.invoices.insert_one(invoice)
-    
+
     return {
         "status": status.status,
         "payment_status": status.payment_status,
@@ -453,14 +466,12 @@ async def stripe_webhook(request: Request):
         event = await stripe_checkout.handle_webhook(body, sig)
         
         if event.payment_status == "paid":
-            await db.payment_transactions.update_one(
-                {"session_id": event.session_id},
-                {"$set": {"status": "completed", "payment_status": "paid"}}
-            )
+            await fulfil_paid_session(event.session_id)
         return {"received": True}
     except Exception as e:
+        # An error status makes Stripe send the event again instead of losing a paid order.
         logger.error(f"Webhook error: {e}")
-        return {"received": True}
+        raise HTTPException(400, "Webhook not processed")
 
 # ─── SUBSCRIPTION ROUTES ──────────────────────────────────────────────────────
 
@@ -469,6 +480,8 @@ async def create_subscription(data: SubscriptionCreate, customer: dict = Depends
     items_with_pricing = []
     total = 0.0
     for item in data.items:
+        if item.quantity < 1:
+            continue
         product = await db.products.find_one({"id": item.product_id}, {"_id": 0})
         if not product:
             continue
@@ -570,11 +583,14 @@ async def submit_contact(data: ContactRequest):
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.contacts.insert_one(contact)
-    return {"success": True, "message": "We'll be in touch within 24 hours."}
+    return {"success": True, "message": "Your request is saved."}
 
 # ─── SEED DATA ─────────────────────────────────────────────────────────────────
 
 @api_router.post("/admin/seed")
+async def seed_route(admin: dict = Depends(require_admin)):
+    return await seed_data()
+
 async def seed_data():
     existing = await db.products.count_documents({})
     if existing > 0:
@@ -595,8 +611,7 @@ async def seed_data():
                 "size_cm": "41x41",
                 "material": "80/20 Polyester/Polyamide Microfiber",
                 "weave_type": "Split-weave terry",
-                "colors": ["Blue", "Green", "Yellow", "Red", "White"],
-                "wash_cycles": "500+"
+                "colors": ["Blue", "Green", "Yellow", "Red", "White"]
             },
             "images": ["https://images.unsplash.com/photo-1724350967287-00640aa76852?w=600&q=80"],
             "base_landed_cost": 0.42,
@@ -618,7 +633,7 @@ async def seed_data():
             "title": "Ultra Plush 400 GSM Microfiber Towel",
             "handle": "ultra-plush-400gsm-microfiber-16x24",
             "sku": "MF-400-16x24",
-            "description": "Ultra-plush 400 GSM microfiber hand towel with premium edge stitching. 7x water absorption capacity. Perfect for hotel bathrooms and premium auto detailing.",
+            "description": "Ultra-plush 400 GSM microfiber hand towel with premium edge stitching. Perfect for hotel bathrooms and premium auto detailing.",
             "category": "microfiber",
             "industry_tags": ["hotel", "auto_detailing"],
             "specifications": {
@@ -627,8 +642,7 @@ async def seed_data():
                 "size_cm": "41x61",
                 "material": "80/20 Polyester/Polyamide Microfiber",
                 "weave_type": "Dual-sided plush/terry",
-                "colors": ["Navy", "Charcoal", "White", "Royal Blue"],
-                "wash_cycles": "500+"
+                "colors": ["Navy", "Charcoal", "White", "Royal Blue"]
             },
             "images": ["https://images.unsplash.com/photo-1724350967287-00640aa76852?w=600&q=80"],
             "base_landed_cost": 0.78,
@@ -650,7 +664,7 @@ async def seed_data():
             "title": "Premium Bamboo Bath Towel 600 GSM",
             "handle": "premium-bamboo-600gsm-30x60",
             "sku": "BB-600-30x60",
-            "description": "Luxury 600 GSM bamboo-cotton blend (70/30) bath towel. OEKO-TEX certified. Natural antimicrobial properties, 3x more absorbent than cotton. Ideal for hotels and wellness facilities.",
+            "description": "Luxury 600 GSM bamboo-cotton blend (70/30) bath towel. Ideal for hotels and wellness facilities.",
             "category": "bamboo",
             "industry_tags": ["hotel", "university", "property_management"],
             "specifications": {
@@ -659,9 +673,7 @@ async def seed_data():
                 "size_cm": "76x152",
                 "material": "70% Bamboo Viscose / 30% Cotton",
                 "weave_type": "Loop terry",
-                "colors": ["White", "Ivory", "Sage", "Slate"],
-                "wash_cycles": "200+",
-                "certifications": ["OEKO-TEX Standard 100"]
+                "colors": ["White", "Ivory", "Sage", "Slate"]
             },
             "images": ["https://images.unsplash.com/photo-1724350967287-00640aa76852?w=600&q=80"],
             "base_landed_cost": 3.20,
@@ -683,7 +695,7 @@ async def seed_data():
             "title": "Egyptian Cotton Bath Sheet 800 GSM",
             "handle": "egyptian-cotton-800gsm-34x72",
             "sku": "EC-800-34x72",
-            "description": "Premium Egyptian long-staple cotton bath sheet. 800 GSM luxury weight. The gold standard for 5-star hotel experiences. Superior softness and durability.",
+            "description": "Premium Egyptian long-staple cotton bath sheet. 800 GSM luxury weight. Superior softness and durability.",
             "category": "cotton",
             "industry_tags": ["hotel"],
             "specifications": {
@@ -692,8 +704,7 @@ async def seed_data():
                 "size_cm": "86x183",
                 "material": "100% Egyptian Long-Staple Cotton",
                 "weave_type": "Double loop terry",
-                "colors": ["White", "Cream", "Pearl Grey"],
-                "wash_cycles": "300+"
+                "colors": ["White", "Cream", "Pearl Grey"]
             },
             "images": ["https://images.unsplash.com/photo-1724350967287-00640aa76852?w=600&q=80"],
             "base_landed_cost": 5.80,
@@ -715,7 +726,7 @@ async def seed_data():
             "title": "Quick-Dry Microfiber Gym Towel",
             "handle": "quickdry-microfiber-gym-16x28",
             "sku": "MF-QD-16x28",
-            "description": "Ultra-lightweight quick-dry microfiber towel. Dries in 30 minutes. Sand-resistant surface. Perfect for university fitness centers and commercial gyms.",
+            "description": "Ultra-lightweight quick-dry microfiber towel. Perfect for university fitness centers and commercial gyms.",
             "category": "microfiber",
             "industry_tags": ["university", "auto_detailing"],
             "specifications": {
@@ -724,9 +735,7 @@ async def seed_data():
                 "size_cm": "41x71",
                 "material": "85/15 Polyester/Polyamide Microfiber",
                 "weave_type": "Suede microfiber",
-                "colors": ["Dark Grey", "Navy", "Black", "Forest Green"],
-                "wash_cycles": "600+",
-                "dry_time": "30 minutes"
+                "colors": ["Dark Grey", "Navy", "Black", "Forest Green"]
             },
             "images": ["https://images.unsplash.com/photo-1724350967287-00640aa76852?w=600&q=80"],
             "base_landed_cost": 0.55,
@@ -748,7 +757,7 @@ async def seed_data():
             "title": "Auto Detailing Waffle Weave Towel",
             "handle": "auto-detailing-waffle-weave-24x36",
             "sku": "MF-WW-24x36",
-            "description": "Professional waffle-weave drying towel for auto detailing. Maximum water absorption with zero-scratch guarantee. The preferred choice of professional detailing chains.",
+            "description": "Professional waffle-weave drying towel for auto detailing. Maximum water absorption.",
             "category": "microfiber",
             "industry_tags": ["auto_detailing"],
             "specifications": {
@@ -757,9 +766,7 @@ async def seed_data():
                 "size_cm": "61x91",
                 "material": "80/20 Polyester/Polyamide Microfiber",
                 "weave_type": "Waffle weave",
-                "colors": ["Gold", "Grey", "Blue"],
-                "wash_cycles": "500+",
-                "scratch_safe": True
+                "colors": ["Gold", "Grey", "Blue"]
             },
             "images": ["https://images.unsplash.com/photo-1724350967287-00640aa76852?w=600&q=80"],
             "base_landed_cost": 1.15,
@@ -781,7 +788,7 @@ async def seed_data():
             "title": "Turkish Cotton Hand Towel 500 GSM",
             "handle": "turkish-cotton-500gsm-16x28",
             "sku": "TC-500-16x28",
-            "description": "Premium Turkish cotton hand towel. Exceptional balance of absorbency and quick-drying. Preferred by luxury hotels for bathroom amenities.",
+            "description": "Premium Turkish cotton hand towel. Exceptional balance of absorbency and quick-drying.",
             "category": "cotton",
             "industry_tags": ["hotel", "property_management"],
             "specifications": {
@@ -790,8 +797,7 @@ async def seed_data():
                 "size_cm": "41x71",
                 "material": "100% Turkish Cotton Ring-Spun",
                 "weave_type": "Terry loop",
-                "colors": ["White", "Ivory", "Silver", "Smoke"],
-                "wash_cycles": "250+"
+                "colors": ["White", "Ivory", "Silver", "Smoke"]
             },
             "images": ["https://images.unsplash.com/photo-1724350967287-00640aa76852?w=600&q=80"],
             "base_landed_cost": 1.50,
@@ -813,7 +819,7 @@ async def seed_data():
             "title": "Bamboo Face Cloth 350 GSM",
             "handle": "bamboo-face-cloth-350gsm-13x13",
             "sku": "BB-350-13x13",
-            "description": "Ultra-soft bamboo viscose face cloth. Natural antimicrobial properties. OEKO-TEX Class 1 certified — safe for sensitive skin. Perfect for hospitality welcome kits.",
+            "description": "Ultra-soft bamboo viscose face cloth. Perfect for hospitality welcome kits.",
             "category": "bamboo",
             "industry_tags": ["hotel", "university", "property_management"],
             "specifications": {
@@ -822,9 +828,7 @@ async def seed_data():
                 "size_cm": "33x33",
                 "material": "100% Bamboo Viscose",
                 "weave_type": "Flat weave",
-                "colors": ["White", "Natural", "Sage"],
-                "wash_cycles": "150+",
-                "certifications": ["OEKO-TEX Standard 100 Class 1"]
+                "colors": ["White", "Natural", "Sage"]
             },
             "images": ["https://images.unsplash.com/photo-1724350967287-00640aa76852?w=600&q=80"],
             "base_landed_cost": 0.65,
@@ -859,7 +863,7 @@ async def seed_data():
 # ─── AIRTABLE SYNC ROUTES ──────────────────────────────────────────────────────
 
 @api_router.post("/admin/sync")
-async def run_full_sync():
+async def run_full_sync(admin: dict = Depends(require_admin)):
     """Full bidirectional Airtable sync — push products/customers/orders, pull supplier intelligence."""
     try:
         results = await full_sync(db)
@@ -869,7 +873,7 @@ async def run_full_sync():
         raise HTTPException(500, f"Sync failed: {str(e)}")
 
 @api_router.get("/admin/sync/status")
-async def get_sync_status():
+async def get_sync_status(admin: dict = Depends(require_admin)):
     """Get last sync log."""
     last_sync = await db.sync_logs.find_one({}, {"_id": 0}, sort=[("created_at", -1)])
     supplier_count = await db.suppliers.count_documents({})
@@ -881,7 +885,7 @@ async def get_sync_status():
     }
 
 @api_router.get("/admin/suppliers")
-async def list_suppliers():
+async def list_suppliers(admin: dict = Depends(require_admin)):
     """List all suppliers from Airtable sync."""
     suppliers = await db.suppliers.find({}, {"_id": 0}).to_list(100)
     return {"suppliers": suppliers, "total": len(suppliers)}
@@ -895,7 +899,7 @@ async def customer_intelligence(customer: dict = Depends(require_auth)):
     return intel
 
 @api_router.get("/intelligence/fleet")
-async def fleet_intelligence():
+async def fleet_intelligence(admin: dict = Depends(require_admin)):
     """Platform-wide intelligence (admin view)."""
     intel = await generate_fleet_intelligence(db)
     return intel
@@ -1079,7 +1083,7 @@ async def request_net30(data: Net30Request, customer: dict = Depends(require_aut
     return {"success": True, "message": "Net-30 terms applied. Payment due in 30 days."}
 
 @api_router.post("/net30/capture/{order_id}")
-async def capture_net30(order_id: str):
+async def capture_net30(order_id: str, admin: dict = Depends(require_admin)):
     """Admin: Mark a Net-30 order as paid (manual capture)."""
     result = await db.orders.update_one(
         {"id": order_id, "payment_terms": "net_30"},
@@ -1101,11 +1105,11 @@ async def create_contract(data: ContractCreate, customer: dict = Depends(require
     """Create or request an enterprise contract."""
     contract = {
         "id": str(uuid.uuid4()),
-        "customer_id": data.customer_id or customer["id"],
+        "customer_id": customer["id"],
         "company_name": data.company_name,
         "industry": data.industry,
         "annual_volume_target": data.annual_volume_target,
-        "pricing_overrides": data.pricing_overrides or {},
+        "pricing_overrides": {},  # set by an admin on review
         "payment_terms": data.payment_terms,
         "status": "pending_review",
         "current_volume": 0,
@@ -1115,12 +1119,6 @@ async def create_contract(data: ContractCreate, customer: dict = Depends(require
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.contracts.insert_one(contract)
-
-    # Enable net-30 for customer with active contract
-    await db.customers.update_one(
-        {"id": customer["id"]},
-        {"$set": {"net_30_enabled": True, "tier": "enterprise"}}
-    )
 
     return {k: v for k, v in contract.items() if k != "_id"}
 
@@ -1153,7 +1151,7 @@ async def get_contract(contract_id: str, customer: dict = Depends(require_auth))
 @api_router.patch("/contracts/{contract_id}")
 async def update_contract(contract_id: str, request: Request, customer: dict = Depends(require_auth)):
     body = await request.json()
-    allowed = {"pricing_overrides", "notes", "annual_volume_target"}
+    allowed = {"notes", "annual_volume_target"}
     updates = {k: v for k, v in body.items() if k in allowed}
     if not updates:
         raise HTTPException(400, "No valid fields to update")
@@ -1171,7 +1169,7 @@ async def update_contract(contract_id: str, request: Request, customer: dict = D
 @api_router.get("/intelligence/supply-risk")
 async def get_supply_risk(customer: dict = Depends(require_auth)):
     """Get supply chain risk assessment for customer."""
-    risk = await calculate_supply_risk(db, customer["id"])
+    return await calculate_supply_risk(db, customer["id"])
 
 # ─── ADMIN DASHBOARD ───────────────────────────────────────────────────────────
 
@@ -1279,10 +1277,8 @@ async def approve_contract(contract_id: str, admin: dict = Depends(require_admin
     
     return {"success": True, "message": "Contract approved and customer upgraded"}
 
-    return risk
-
 @api_router.get("/intelligence/supply-risk/global")
-async def get_global_supply_risk():
+async def get_global_supply_risk(admin: dict = Depends(require_admin)):
     """Get platform-wide supply risk (admin)."""
     risk = await calculate_supply_risk(db)
     return risk
