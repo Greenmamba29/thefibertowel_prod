@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://thefibertowel.com/sitemap.xml
+Sitemap: https://thefibertowel.netlify.app/sitemap.xml
